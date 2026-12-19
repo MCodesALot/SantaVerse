@@ -1,21 +1,22 @@
 
+import Link from "next/link";
+
 export default function Dashboard() {
   return (
     <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
       <div className="mx-auto max-w-6xl">
-
         {/* Header */}
         <header className="mb-12 flex items-center justify-between">
-          <a href="/" className="text-2xl font-bold tracking-tight">
+          <Link href="/" className="text-2xl font-bold tracking-tight">
             🎅 SantaVerse
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/login"
             className="rounded-full border border-[#6f1d2c] px-5 py-2 text-sm font-medium hover:bg-[#6f1d2c] hover:text-white"
           >
             Log out
-          </a>
+          </Link>
         </header>
 
         {/* Welcome */}
@@ -35,8 +36,7 @@ export default function Dashboard() {
 
         {/* Main Actions */}
         <section className="mb-12 grid gap-6 md:grid-cols-2">
-
-          <a
+          <Link
             href="/create"
             className="rounded-3xl bg-[#6f1d2c] p-8 text-white shadow-lg transition hover:-translate-y-1"
           >
@@ -48,9 +48,9 @@ export default function Dashboard() {
               Host your own Secret Santa event and invite your friends.
             </p>
             <span className="font-semibold">Get started →</span>
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/join"
             className="rounded-3xl border border-[#e5c9c2] bg-white p-8 shadow-sm transition hover:-translate-y-1"
           >
@@ -64,8 +64,7 @@ export default function Dashboard() {
             <span className="font-semibold text-[#8b2638]">
               Enter code →
             </span>
-          </a>
-
+          </Link>
         </section>
 
         {/* Quick Links */}
@@ -73,28 +72,27 @@ export default function Dashboard() {
           <h2 className="mb-5 text-2xl font-bold">Your Santa Toolkit</h2>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
-            <a
+            <Link
               href="/wishlist"
               className="rounded-2xl border border-[#eadbd5] bg-white p-6 transition hover:border-[#a34b56]"
             >
               <div className="mb-3 text-3xl">📝</div>
               <h3 className="mb-2 font-bold">My Wishlist</h3>
               <p className="text-sm text-[#76545a]">
-                Share what you'd love to receive.
+                Share what you&apos;d love to receive.
               </p>
-            </a>
+            </Link>
 
-            <a
+            <Link
               href="/reveal"
               className="rounded-2xl border border-[#eadbd5] bg-white p-6 transition hover:border-[#a34b56]"
             >
               <div className="mb-3 text-3xl">🤫</div>
               <h3 className="mb-2 font-bold">Reveal Assignment</h3>
               <p className="text-sm text-[#76545a]">
-                Find out who you're gifting this Christmas.
+                Find out who you&apos;re gifting this Christmas.
               </p>
-            </a>
+            </Link>
 
             <div className="rounded-2xl border border-[#eadbd5] bg-white p-6">
               <div className="mb-3 text-3xl">✨</div>
@@ -103,7 +101,6 @@ export default function Dashboard() {
                 Your joined and hosted exchanges will appear here.
               </p>
             </div>
-
           </div>
         </section>
 
@@ -111,7 +108,6 @@ export default function Dashboard() {
         <footer className="border-t border-[#eadbd5] pt-6 text-center text-sm text-[#98777b]">
           Made with ❤️ and a little Christmas magic.
         </footer>
-
       </div>
     </main>
   );

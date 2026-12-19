@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 type RevealStage =
   | "waiting"
@@ -34,13 +35,12 @@ export default function RevealAssignment() {
   return (
     <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
       <div className="mx-auto max-w-3xl">
-
-        <a
+        <Link
           href="/dashboard"
           className="text-sm font-medium text-[#8b2638] hover:underline"
         >
           ← Back to Dashboard
-        </a>
+        </Link>
 
         <section className="mb-8 mt-8 text-center">
           <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[#a34b56]">
@@ -52,15 +52,13 @@ export default function RevealAssignment() {
           </h1>
 
           <p className="text-[#76545a]">
-            Give Santa's hat a shake and discover your lucky recipient!
+            Give Santa&apos;s hat a shake and discover your lucky recipient!
           </p>
         </section>
 
         <section className="overflow-hidden rounded-3xl border border-[#eadbd5] bg-white p-8 text-center shadow-sm md:p-12">
-
           {/* Animation stage */}
           <div className="relative mx-auto mb-5 flex h-64 items-center justify-center">
-
             {/* CSS Santa Hat */}
             <div
               className={`santa-hat relative z-10 ${
@@ -113,19 +111,19 @@ export default function RevealAssignment() {
           {stage === "waiting" && (
             <>
               <h2 className="mb-3 text-2xl font-bold">
-                Your destiny is in Santa's hat!
+                Your destiny is in Santa&apos;s hat!
               </h2>
 
               <p className="mx-auto mb-8 max-w-md text-sm text-[#76545a]">
                 A little folded note is waiting inside. Give the hat a
-                shake and find out who you're gifting!
+                shake and find out who you&apos;re gifting!
               </p>
 
               <button
                 onClick={startReveal}
                 className="rounded-xl bg-[#6f1d2c] px-8 py-4 font-semibold text-white transition hover:-translate-y-1 hover:bg-[#8b2638]"
               >
-                🎅 Shake Santa's Hat!
+                🎅 Shake Santa&apos;s Hat!
               </button>
             </>
           )}
@@ -147,7 +145,7 @@ export default function RevealAssignment() {
                 A little note has appeared! ✨
               </h2>
               <p className="mt-3 text-sm text-[#76545a]">
-                Let's carefully unfold it...
+                Let&apos;s carefully unfold it...
               </p>
             </div>
           )}
@@ -158,7 +156,7 @@ export default function RevealAssignment() {
                 The moment of truth... 🤫
               </h2>
               <p className="mt-3 text-sm text-[#76545a]">
-                Santa's secret is about to be revealed!
+                Santa&apos;s secret is about to be revealed!
               </p>
             </div>
           )}
@@ -190,18 +188,16 @@ export default function RevealAssignment() {
               </div>
             </div>
           )}
-
         </section>
 
         <div className="mt-8 rounded-2xl border border-[#eadbd5] bg-white p-5 text-center">
           <p className="text-sm font-semibold">
-            🤫 Remember: It's a secret!
+            🤫 Remember: It&apos;s a secret!
           </p>
           <p className="mt-2 text-xs text-[#98777b]">
             Your assignment should only be visible to you.
           </p>
         </div>
-
       </div>
     </main>
   );

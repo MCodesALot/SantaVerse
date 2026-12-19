@@ -1,15 +1,16 @@
 
+import Link from "next/link";
+
 export default function Wishlist() {
   return (
     <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
       <div className="mx-auto max-w-4xl">
-
-        <a
+        <Link
           href="/dashboard"
           className="text-sm font-medium text-[#8b2638] hover:underline"
         >
           ← Back to Dashboard
-        </a>
+        </Link>
 
         <section className="mb-8 mt-8">
           <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#a34b56]">
@@ -20,12 +21,11 @@ export default function Wishlist() {
           </h1>
           <p className="text-[#76545a]">
             Share your interests and gift ideas to help your Secret Santa
-            find something you'll love.
+            find something you&apos;ll love.
           </p>
         </section>
 
         <div className="space-y-6">
-
           {/* Gift Ideas */}
           <section className="rounded-3xl border border-[#eadbd5] bg-white p-8 shadow-sm">
             <h2 className="mb-2 text-2xl font-bold">
@@ -139,7 +139,6 @@ export default function Wishlist() {
           <p className="text-center text-xs text-[#98777b]">
             Your wishlist will only be shared with your assigned Secret Santa.
           </p>
-
         </div>
       </div>
     </main>

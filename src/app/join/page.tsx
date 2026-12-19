@@ -1,19 +1,19 @@
+import Link from "next/link";
 
 export default function JoinExchange() {
   return (
     <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
       <div className="mx-auto max-w-3xl">
-
-        <a
+        <Link
           href="/dashboard"
           className="text-sm font-medium text-[#8b2638] hover:underline"
         >
           ← Back to Dashboard
-        </a>
+        </Link>
 
         <section className="mb-8 mt-8">
           <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#a34b56]">
-            You're invited!
+            You&apos;re invited!
           </p>
 
           <h1 className="mb-3 text-4xl font-bold">
@@ -27,7 +27,6 @@ export default function JoinExchange() {
         </section>
 
         <div className="space-y-6">
-
           {/* Invitation Code */}
           <section className="rounded-3xl border border-[#eadbd5] bg-white p-8 shadow-sm">
             <div className="mb-5 text-4xl">🔑</div>
@@ -97,10 +96,9 @@ export default function JoinExchange() {
 
           {/* Help */}
           <div className="text-center text-sm text-[#76545a]">
-            Don't have an invitation yet? Ask your organizer to
+            Don&apos;t have an invitation yet? Ask your organizer to
             share one with you.
           </div>
-
         </div>
       </div>
     </main>
