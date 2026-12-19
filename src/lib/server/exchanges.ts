@@ -28,6 +28,10 @@ import type {
   GenerateDrawInput,
   RevealDrawInput,
   GetMyRecipientInput,
+  GetMyExchangesInput,
+  GetMyExchangesResult,
+  MyExchange,
+  MyExchangeRole,
 } from "@/types/backend";
 
 // Generate a secure, random invitation code.
@@ -130,6 +134,11 @@ interface ExchangeRow {
   registration_deadline: Date | string | null;
   status: "open" | "closed" | "drawn";
   revealed_at: Date | string | null;
+}
+interface MyExchangeRow extends ExchangeRow {
+  participant_count: string;
+  is_organizer: boolean;
+  is_participant: boolean;
 }
 
 export async function createExchange(
@@ -689,6 +698,110 @@ export async function getExchange(
       error: {
         code: "GET_EXCHANGE_FAILED",
         message: "Unable to retrieve exchange details.",
+      },
+    };
+  }
+}
+export async function getMyExchanges(
+    input: GetMyExchangesInput
+): Promise<BackendResponse<GetMyExchangesResult>> {
+      void input;
+  try {
+    // 1. Authenticate the current user.
+    const user = await getCurrentUser();
+
+    // 2. Get the database connection.
+    const pool = await getDbPool();
+
+    // 3. Retrieve all exchanges where the user is organizer or participant.
+    const result = await pool.query<MyExchangeRow>(
+      `SELECT
+         e.id,
+         e.name,
+         e.description,
+         e.gift_budget,
+         e.currency,
+         e.max_participants,
+         e.exchange_date,
+         e.registration_deadline,
+         e.status,
+         e.revealed_at,
+         (
+           SELECT COUNT(*)::text
+           FROM public.participants p
+           WHERE p.exchange_id = e.id
+         ) AS participant_count,
+         (e.organizer_id = $1) AS is_organizer,
+         EXISTS (
+           SELECT 1
+           FROM public.participants p
+           WHERE p.exchange_id = e.id
+             AND p.user_id = $1
+         ) AS is_participant
+       FROM public.exchanges e
+       WHERE e.organizer_id = $1
+         OR EXISTS (
+           SELECT 1
+           FROM public.participants p
+           WHERE p.exchange_id = e.id
+             AND p.user_id = $1
+         )
+       ORDER BY e.exchange_date ASC NULLS LAST, e.name ASC`,
+      [user.id]
+    );
+
+    // 4. Map database records to the shared contract.
+    const exchanges: MyExchange[] = result.rows.map((row) => {
+      let role: MyExchangeRole;
+
+      if (row.is_organizer && row.is_participant) {
+        role = "both";
+      } else if (row.is_organizer) {
+        role = "organizer";
+      } else {
+        role = "participant";
+      }
+
+      return {
+        id: row.id,
+        name: row.name,
+        description: row.description,
+        giftBudget: Number(row.gift_budget),
+        currency: row.currency,
+        maxParticipants: row.max_participants,
+        exchangeDate: toISOString(row.exchange_date),
+        registrationDeadline: toISOString(
+          row.registration_deadline
+        ),
+        status: row.status,
+        revealedAt: toISOString(row.revealed_at),
+        participantCount: Number(row.participant_count),
+        role,
+      };
+    });
+
+    return {
+      success: true,
+      data: {
+        exchanges,
+      },
+    };
+  } catch (error: unknown) {
+    if (error instanceof UnauthorizedError) {
+      return {
+        success: false,
+        error: {
+          code: "UNAUTHORIZED",
+          message: "Please log in to view your exchanges.",
+        },
+      };
+    }
+
+    return {
+      success: false,
+      error: {
+        code: "GET_MY_EXCHANGES_FAILED",
+        message: "Unable to retrieve your exchanges.",
       },
     };
   }
