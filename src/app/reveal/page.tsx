@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -133,6 +132,8 @@ function RevealExperience({ exchangeId }: { exchangeId: string }) {
     stage === "shaking" ||
     stage === "drawing" ||
     stage === "unfolding";
+
+  const wishlist = result?.wishlist;
 
   return (
     <main className="festive-background min-h-screen">
@@ -325,6 +326,93 @@ function RevealExperience({ exchangeId }: { exchangeId: string }) {
                   It&apos;s your turn to make their Christmas a little
                   more magical.
                 </p>
+              </div>
+
+              {/* Recipient Wishlist */}
+              <div className="mt-7 rounded-3xl border border-[#d4af37]/40 bg-white p-6 text-left shadow-sm sm:p-8">
+                <div className="text-center">
+                  <div className="text-4xl">🎁</div>
+
+                  <h3 className="mt-3 text-xl font-extrabold text-burgundy sm:text-2xl">
+                    Their Christmas Wishlist
+                  </h3>
+
+                  <p className="mt-2 text-sm text-muted">
+                    A little help from Santa to find the perfect gift!
+                  </p>
+                </div>
+
+                {wishlist ? (
+                  <div className="mt-7 space-y-6">
+                    <div>
+                      <h4 className="font-bold text-burgundy">
+                        🎀 Gift Ideas
+                      </h4>
+
+                      {wishlist.giftIdeas.length > 0 ? (
+                        <ul className="mt-3 space-y-2">
+                          {wishlist.giftIdeas.map((idea, index) => (
+                            <li
+                              key={`${index}-${idea}`}
+                              className="flex items-start gap-3 rounded-xl bg-[#fff8ed] p-3 text-sm leading-relaxed text-gray-700"
+                            >
+                              <span aria-hidden="true">🎁</span>
+                              <span>{idea}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-sm text-muted">
+                          No specific gift ideas added.
+                        </p>
+                      )}
+                    </div>
+
+                    {wishlist.interests?.trim() && (
+                      <div>
+                        <h4 className="font-bold text-burgundy">
+                          ❤️ Interests
+                        </h4>
+                        <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#fff8ed] p-3 text-sm leading-relaxed text-gray-700">
+                          {wishlist.interests}
+                        </p>
+                      </div>
+                    )}
+
+                    {wishlist.preferences?.trim() && (
+                      <div>
+                        <h4 className="font-bold text-burgundy">
+                          ✨ Preferences
+                        </h4>
+                        <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#fff8ed] p-3 text-sm leading-relaxed text-gray-700">
+                          {wishlist.preferences}
+                        </p>
+                      </div>
+                    )}
+
+                    {wishlist.thingsToAvoid?.trim() && (
+                      <div>
+                        <h4 className="font-bold text-burgundy">
+                          🚫 Things to Avoid
+                        </h4>
+                        <p className="mt-2 whitespace-pre-wrap rounded-xl bg-[#fff8ed] p-3 text-sm leading-relaxed text-gray-700">
+                          {wishlist.thingsToAvoid}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-7 rounded-xl bg-[#fff8ed] p-5 text-center">
+                    <div className="text-3xl">📝</div>
+                    <p className="mt-3 font-semibold text-burgundy">
+                      No wishlist just yet!
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">
+                      Your recipient hasn&apos;t added their wishlist.
+                      Time to get creative with your gift!
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="mt-6 rounded-2xl bg-[#e4f1e8] p-5">

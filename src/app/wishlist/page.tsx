@@ -51,8 +51,9 @@ function WishlistContent() {
 }
 
 function WishlistForm({ exchangeId }: { exchangeId: string }) {
-  const [exchange, setExchange] =
-    useState<Pick<Exchange, "giftBudget" | "currency"> | null>(null);
+  const [exchange, setExchange] = useState<
+    Pick<Exchange, "giftBudget" | "currency" | "status"> | null
+  >(null);
 
   const [giftIdeas, setGiftIdeas] = useState("");
   const [interests, setInterests] = useState("");
@@ -63,6 +64,8 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+
+  const isWishlistLocked = exchange?.status === "drawn";
 
   const inputClass =
     "mt-2 w-full rounded-xl border border-border bg-white px-4 py-3.5 text-foreground outline-none placeholder:text-muted/60 focus:border-burgundy focus:ring-2 focus:ring-burgundy/10";
@@ -103,6 +106,7 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
         setExchange({
           giftBudget: exchangeResponse.data.exchange.giftBudget,
           currency: exchangeResponse.data.exchange.currency,
+          status: exchangeResponse.data.exchange.status,
         });
 
         const wishlist: WishlistData | null =
@@ -141,6 +145,14 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
 
     if (!exchangeId) {
       setError("No exchange selected.");
+      return;
+    }
+
+    // Prevent saving if the draw has already been generated.
+    if (isWishlistLocked) {
+      setError(
+        "The Secret Santa draw has been generated. Your wishlist can no longer be edited."
+      );
       return;
     }
 
@@ -224,6 +236,7 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
           </span>
         </div>
 
+        {/* Organizer-defined gift budget */}
         <section className="festive-card fade-up mt-8 p-6 sm:p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
@@ -287,6 +300,17 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
               </div>
             )}
 
+            {/* Draw-generated lock notice */}
+            {isWishlistLocked && (
+              <div
+                role="status"
+                className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900"
+              >
+                🔒 The Secret Santa draw has been generated. Your
+                wishlist is now locked and can no longer be edited.
+              </div>
+            )}
+
             <div className="mt-8 grid items-start gap-7 lg:grid-cols-[2fr_1fr]">
               <section className="festive-card fade-up p-6 sm:p-9">
                 <h2 className="text-2xl font-bold">
@@ -320,7 +344,7 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
                         setGiftIdeas(event.target.value);
                         clearMessages();
                       }}
-                      disabled={loading}
+                      disabled={loading || isWishlistLocked}
                       placeholder={"A good mystery novel\nDark chocolates\nCute stationery\nA cosy hoodie"}
                       className={`${inputClass} resize-y`}
                     />
@@ -348,7 +372,7 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
                         setInterests(event.target.value);
                         clearMessages();
                       }}
-                      disabled={loading}
+                      disabled={loading || isWishlistLocked}
                       placeholder="Gaming, music, painting, reading, photography..."
                       className={`${inputClass} resize-y`}
                     />
@@ -371,7 +395,7 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
                         setPreferences(event.target.value);
                         clearMessages();
                       }}
-                      disabled={loading}
+                      disabled={loading || isWishlistLocked}
                       placeholder="Favourite colours, snacks, characters, brands..."
                       className={`${inputClass} resize-y`}
                     />
@@ -394,7 +418,7 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
                         setThingsToAvoid(event.target.value);
                         clearMessages();
                       }}
-                      disabled={loading}
+                      disabled={loading || isWishlistLocked}
                       placeholder="Things you dislike or gifts you would prefer not to receive..."
                       className={`${inputClass} resize-y`}
                     />
@@ -421,7 +445,9 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
                   <div className="flex flex-col gap-3 border-t border-border pt-6 sm:flex-row">
                     <button
                       type="submit"
-                      disabled={loading || !exchangeId}
+                      disabled={
+                        loading || !exchangeId || isWishlistLocked
+                      }
                       className="flex flex-1 items-center justify-center gap-3 rounded-xl bg-burgundy px-6 py-4 font-semibold text-white transition-colors hover:bg-burgundy-dark disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {loading && (
@@ -433,7 +459,9 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
 
                       {loading
                         ? "Saving Wishlist..."
-                        : "🎁 Save My Wishlist"}
+                        : isWishlistLocked
+                          ? "🔒 Wishlist Locked"
+                          : "🎁 Save My Wishlist"}
                     </button>
 
                     <Link
@@ -444,14 +472,16 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
                     </Link>
                   </div>
 
-                  <div className="text-center">
-                    <Link
-                      href="/dashboard"
-                      className="text-sm font-semibold text-muted hover:text-burgundy hover:underline"
-                    >
-                      I&apos;ll complete my wishlist later →
-                    </Link>
-                  </div>
+                  {!isWishlistLocked && (
+                    <div className="text-center">
+                      <Link
+                        href="/dashboard"
+                        className="text-sm font-semibold text-muted hover:text-burgundy hover:underline"
+                      >
+                        I'll complete my wishlist later →
+                      </Link>
+                    </div>
+                  )}
                 </form>
               </section>
 

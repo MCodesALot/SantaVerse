@@ -1623,7 +1623,8 @@ export async function revealDraw(
 export async function getMyRecipient(
   input: GetMyRecipientInput
 ): Promise<BackendResponse<GetMyRecipientResult>> {
-    const { exchangeId } = input;
+  const { exchangeId } = input;
+
   if (
     typeof exchangeId !== "string" ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(exchangeId)
@@ -1640,17 +1641,34 @@ export async function getMyRecipient(
   try {
     // 1. Authenticate the current user.
     const user = await getCurrentUser();
-
     const pool = await getDbPool();
 
-    // 2. Retrieve only the current user's assignment.
-    // The exchange must already have been revealed.
-    const result = await pool.query<ParticipantRow>(
+    // 2. Retrieve only the current user's assignment
+    // and the assigned recipient's wishlist.
+    // Wishlist access is permitted only after the draw is revealed.
+    const result = await pool.query<{
+      id: string;
+      display_name: string;
+      joined_at: Date | string;
+      wishlist_completed: boolean;
+      wishlist_id: string | null;
+      gift_ideas: string[] | null;
+      interests: string | null;
+      preferences: string | null;
+      things_to_avoid: string | null;
+      wishlist_updated_at: Date | string | null;
+    }>(
       `SELECT
          recipient.id,
          recipient.display_name,
          recipient.joined_at,
-         recipient.wishlist_completed
+         recipient.wishlist_completed,
+         w.id AS wishlist_id,
+         w.gift_ideas,
+         w.interests,
+         w.preferences,
+         w.things_to_avoid,
+         w.updated_at AS wishlist_updated_at
 
        FROM public.assignments AS a
 
@@ -1662,6 +1680,10 @@ export async function getMyRecipient(
 
        JOIN public.participants AS recipient
          ON recipient.id = a.recipient_id
+
+       LEFT JOIN public.wishlists AS w
+         ON w.participant_id = recipient.id
+         AND w.exchange_id = a.exchange_id
 
        WHERE a.exchange_id = $1
          AND giver.user_id = $2
@@ -1676,12 +1698,13 @@ export async function getMyRecipient(
         success: false,
         error: {
           code: "RECIPIENT_NOT_AVAILABLE",
-          message: "Your recipient is not available yet. The draw may not have been revealed, or you may not be a participant.",
+          message:
+            "Your recipient is not available yet. The draw may not have been revealed, or you may not be a participant.",
         },
       };
     }
 
-    // 3. Return only the assigned recipient's public information.
+    // 3. Map the assigned recipient.
     const recipient: Participant = {
       id: row.id,
       displayName: row.display_name,
@@ -1689,9 +1712,25 @@ export async function getMyRecipient(
       wishlistCompleted: row.wishlist_completed,
     };
 
+    // 4. Map the recipient's wishlist, if one exists.
+    const wishlist: Wishlist | null = row.wishlist_id
+      ? {
+          id: row.wishlist_id,
+          participantId: recipient.id,
+          giftIdeas: row.gift_ideas ?? [],
+          interests: row.interests,
+          preferences: row.preferences,
+          thingsToAvoid: row.things_to_avoid,
+          updatedAt: toISOString(row.wishlist_updated_at)!,
+        }
+      : null;
+
     return {
       success: true,
-      data: { recipient },
+      data: {
+        recipient,
+        wishlist,
+      },
     };
   } catch (error: unknown) {
     if (error instanceof UnauthorizedError) {
@@ -1713,5 +1752,3 @@ export async function getMyRecipient(
     };
   }
 }
-
-

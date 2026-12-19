@@ -57,6 +57,7 @@ export interface Wishlist {
 // ==========================================
 // OPERATION INPUT TYPES
 // ==========================================
+
 export type GetMyExchangesInput = Record<string, never>;
 
 export interface CreateExchangeInput {
@@ -109,6 +110,7 @@ export interface GetMyRecipientInput {
 // ==========================================
 // OPERATION OUTPUT TYPES
 // ==========================================
+
 export type MyExchangeRole = "organizer" | "participant" | "both";
 
 export interface MyExchange extends Exchange {
@@ -159,4 +161,5 @@ export interface RevealDrawResult {
 
 export interface GetMyRecipientResult {
   recipient: Participant;
+  wishlist: Wishlist | null;
 }
