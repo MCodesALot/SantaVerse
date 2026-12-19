@@ -11,7 +11,11 @@ export class UnauthorizedError extends Error {
   }
 }
 
-export async function getCurrentUser(): Promise<{ id: string }> {
+export async function getCurrentUser(): Promise<{
+  id: string;
+  name: string;
+  email: string;
+}> {
   const cookieStore = await cookies();
   const backendUrl = process.env.AMPLIFY_BACKEND_URL;
   const publishableKey =
@@ -41,11 +45,15 @@ export async function getCurrentUser(): Promise<{ id: string }> {
     throw new Error("Unable to verify the authentication session.");
   }
 
-  const userId = result.data.user?.id;
+  const user = result.data.user;
 
-  if (typeof userId !== "string" || !userId.trim()) {
+  if (!user || typeof user.id !== "string" || !user.id.trim()) {
     throw new UnauthorizedError();
   }
 
-  return { id: userId };
+  return {
+    id: user.id,
+    name: user.name?.trim() || "Santa",
+    email: user.email?.trim() || "",
+  };
 }

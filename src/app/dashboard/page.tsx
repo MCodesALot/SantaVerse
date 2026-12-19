@@ -1,39 +1,39 @@
-import Link from "next/link";
 
-export default function Dashboard() {
+import Link from "next/link";
+import { getCurrentUser } from "@/lib/server/auth";
+import SignOutButton from "@/components/sign-out-button";
+
+export default async function Dashboard() {
+  const user = await getCurrentUser();
+
   return (
     <main className="festive-background min-h-screen">
-      {/* NAVIGATION */}
       <header className="border-b border-border bg-white/90">
         <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <Link
-            href="/"
-            className="flex items-center gap-3"
-          >
+          <Link href="/" className="flex items-center gap-3">
             <span className="text-3xl">🎅</span>
-
             <span className="text-2xl font-extrabold text-burgundy">
               SantaVerse
             </span>
           </Link>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm font-medium text-muted sm:block">
-              Happy Holidays!
-            </span>
-
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-burgundy text-lg text-white">
-              🎄
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="text-right">
+              <p className="text-sm font-semibold text-foreground">
+                {user.name}
+              </p>
+              <p className="text-xs text-muted">
+                {user.email}
+              </p>
             </div>
+
+            <SignOutButton />
           </div>
         </nav>
       </header>
 
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
-
-        {/* WELCOME BANNER */}
         <section className="fade-up relative overflow-hidden rounded-3xl bg-burgundy px-7 py-10 text-white sm:px-12 sm:py-14">
-
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-10 -top-16 h-64 w-64 rounded-full bg-white/5"
@@ -51,9 +51,9 @@ export default function Dashboard() {
               </span>
 
               <h1 className="mt-5 text-3xl font-extrabold leading-tight sm:text-5xl">
-                Welcome to your
+                Hey, {user.name}!
                 <br />
-                SantaVerse!
+                Welcome to your SantaVerse!
               </h1>
 
               <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
@@ -67,12 +67,11 @@ export default function Dashboard() {
               aria-hidden="true"
               className="hidden text-8xl md:block lg:text-9xl"
             >
-              🎁
+              🎄
             </div>
           </div>
         </section>
 
-        {/* QUICK ACTIONS */}
         <section className="mt-10">
           <h2 className="text-2xl font-bold text-foreground">
             Get the festivities started
@@ -83,11 +82,9 @@ export default function Dashboard() {
           </p>
 
           <div className="mt-6 grid gap-5 md:grid-cols-2">
-
-            {/* CREATE EXCHANGE */}
             <article className="festive-card fade-up p-7 sm:p-8">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#fce8e8] text-3xl">
-                🎁
+                🎄
               </div>
 
               <h3 className="mt-5 text-2xl font-bold">
@@ -109,10 +106,9 @@ export default function Dashboard() {
               </Link>
             </article>
 
-            {/* JOIN EXCHANGE */}
             <article className="festive-card fade-up p-7 sm:p-8">
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#e5f2e9] text-3xl">
-                💌
+                🎁
               </div>
 
               <h3 className="mt-5 text-2xl font-bold">
@@ -136,27 +132,18 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {/* MY EXCHANGES */}
         <section className="mt-12">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-2xl font-bold">
-                My Exchanges
-              </h2>
+          <h2 className="text-2xl font-bold">
+            My Exchanges
+          </h2>
 
-              <p className="mt-2 text-sm text-muted">
-                Keep track of your Secret Santa celebrations.
-              </p>
-            </div>
-          </div>
-
-          {/* EMPTY STATE */}
-          {/* Person 1: Replace this with real exchange data
-              when backend integration is available. */}
+          <p className="mt-2 text-sm text-muted">
+            Keep track of your Secret Santa celebrations.
+          </p>
 
           <div className="festive-card mt-6 px-6 py-14 text-center">
             <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-cream text-5xl">
-              🎄
+              🎅
             </div>
 
             <h3 className="mt-6 text-xl font-bold">
@@ -187,7 +174,6 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {/* FESTIVE MESSAGE */}
         <section className="mt-10 rounded-2xl border border-[#d5e6dc] bg-[#edf6ef] p-6 text-center">
           <p className="text-sm font-medium text-pine sm:text-base">
             ✨ The best gifts are not always under the tree.
@@ -195,7 +181,6 @@ export default function Dashboard() {
           </p>
         </section>
 
-        {/* FOOTER */}
         <footer className="mt-12 border-t border-border py-7 text-center">
           <p className="text-sm text-muted">
             Made with ❤️ and a little Christmas magic.
