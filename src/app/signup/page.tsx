@@ -39,6 +39,8 @@ function SignupContent() {
       });
 
       if (result.error) {
+        console.error("SantaVerse signup failed:", result.error);
+
         setError(
           "Unable to create your account. Please check your details and try again."
         );
@@ -53,7 +55,9 @@ function SignupContent() {
       setMessage(
         "Your account registration was submitted. Please check your email if verification is required, or log in."
       );
-    } catch {
+    } catch (error) {
+      console.error("SantaVerse signup exception:", error);
+
       setError(
         "Something went wrong while creating your account. Please try again."
       );
@@ -101,10 +105,7 @@ function SignupContent() {
               ✨ Your Christmas adventure begins
             </span>
 
-            <div
-              aria-hidden="true"
-              className="my-8 text-8xl"
-            >
+            <div aria-hidden="true" className="my-8 text-8xl">
               🎄
             </div>
 
@@ -298,7 +299,7 @@ function SignupContent() {
             {error && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-relaxed text-red-700"
+                className="break-words rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-relaxed text-red-700"
               >
                 {error}
               </div>
