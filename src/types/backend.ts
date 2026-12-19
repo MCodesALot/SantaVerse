@@ -139,6 +139,7 @@ export interface GetParticipantsResult {
 export interface GenerateDrawResult {
   assignmentCount: number;
   regenerated: boolean;
+  incompleteWishlistCount: number;
 }
 
 export interface RevealDrawResult {

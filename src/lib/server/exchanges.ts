@@ -228,12 +228,14 @@ export async function createExchange(
           },
         };
       } catch (error: unknown) {
-        const isUniqueViolation =
+                const isInvitationCodeCollision =
           typeof error === "object" &&
           error !== null &&
           "code" in error &&
-          error.code === "23505";
-        if (isUniqueViolation) {
+          error.code === "23505" &&
+          "constraint" in error &&
+          error.constraint === "exchanges_invitation_code_key";
+                if (isInvitationCodeCollision) {
           if (attempt < 4) {
             continue;
           }
@@ -1178,8 +1180,11 @@ export async function generateDraw(
     }
 
     // 3. Retrieve all participants.
-    const participantResult = await client.query<{ id: string }>(
-      `SELECT id
+        const participantResult = await client.query<{
+      id: string;
+      wishlist_completed: boolean;
+    }>(
+      `SELECT id, wishlist_completed
        FROM public.participants
        WHERE exchange_id = $1
        ORDER BY id
@@ -1188,6 +1193,9 @@ export async function generateDraw(
     );
 
     const participants = participantResult.rows;
+    const incompleteWishlistCount = participants.filter(
+      (participant) => !participant.wishlist_completed
+    ).length;
 
     if (participants.length < 3) {
       await client.query("ROLLBACK");
@@ -1267,9 +1275,10 @@ export async function generateDraw(
 
     return {
       success: true,
-      data: {
+            data: {
         assignmentCount: assignments.length,
         regenerated,
+        incompleteWishlistCount,
       },
     };
   } catch (error: unknown) {
