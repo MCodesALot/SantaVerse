@@ -12,5 +12,9 @@ export function getAmplifyClient() {
     );
   }
 
-  return createClient(backendUrl, publishableKey);
+  return createClient(backendUrl, publishableKey, {
+    auth: {
+      sessionStore: "cookie",
+    },
+  });
 }
