@@ -12,6 +12,7 @@ export class UnauthorizedError extends Error {
 }
 
 export async function getCurrentUser(): Promise<{ id: string }> {
+  const cookieStore = await cookies();
   const backendUrl = process.env.AMPLIFY_BACKEND_URL;
   const publishableKey =
     process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY;
@@ -25,7 +26,7 @@ export async function getCurrentUser(): Promise<{ id: string }> {
   const auth = createServerAuth({
     baseUrl: `${backendUrl}/auth`,
     publishableKey,
-    cookies: await cookies(),
+    cookies: cookieStore,
   });
 
   let result;
