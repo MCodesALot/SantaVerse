@@ -1,12 +1,20 @@
+
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getAmplifyClient } from "@/amplify-config";
 
-export default function Signup() {
+function SignupContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const next = searchParams.get("next");
+  const redirectTo =
+    next && next.startsWith("/") && !next.startsWith("//")
+      ? next
+      : "/dashboard";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -38,7 +46,7 @@ export default function Signup() {
       }
 
       if (result.data.session) {
-        router.replace("/dashboard");
+        router.replace(redirectTo);
         return;
       }
 
@@ -76,10 +84,8 @@ export default function Signup() {
       </header>
 
       <section className="mx-auto grid min-h-[calc(100vh-150px)] max-w-6xl items-center gap-8 px-5 py-10 sm:px-8 lg:grid-cols-2 lg:gap-12">
-
         {/* Festive welcome panel */}
         <div className="relative hidden min-h-[680px] flex-col justify-center overflow-hidden rounded-[32px] bg-burgundy p-12 text-white lg:flex">
-
           <div
             aria-hidden="true"
             className="absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10"
@@ -174,7 +180,6 @@ export default function Signup() {
 
         {/* Signup card */}
         <div className="festive-card fade-up mx-auto w-full max-w-lg p-6 sm:p-10">
-
           <div className="text-center">
             <div
               aria-hidden="true"
@@ -333,14 +338,14 @@ export default function Signup() {
           </div>
 
           <Link
-            href="/login"
+            href={`/login?next=${encodeURIComponent(redirectTo)}`}
             className="block w-full rounded-xl border border-burgundy px-5 py-3 text-center font-semibold text-burgundy transition hover:bg-burgundy hover:text-white"
           >
             Log in to your account
           </Link>
 
           <p className="mt-7 text-center text-xs leading-relaxed text-muted">
-            A little kindness makes the season brighter. 🎁
+            A little kindness makes the season brighter. 🎄
           </p>
         </div>
       </section>
@@ -349,5 +354,21 @@ export default function Signup() {
         Made with Christmas magic · SantaVerse
       </footer>
     </main>
+  );
+}
+
+export default function Signup() {
+  return (
+    <Suspense
+      fallback={
+        <main className="festive-background flex min-h-screen items-center justify-center">
+          <p className="text-sm font-medium text-burgundy">
+            Loading SantaVerse...
+          </p>
+        </main>
+      }
+    >
+      <SignupContent />
+    </Suspense>
   );
 }

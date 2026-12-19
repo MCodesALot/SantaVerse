@@ -1,12 +1,20 @@
+
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getAmplifyClient } from "@/amplify-config";
 
-export default function Login() {
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const next = searchParams.get("next");
+  const redirectTo =
+    next && next.startsWith("/") && !next.startsWith("//")
+      ? next
+      : "/dashboard";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -43,7 +51,7 @@ export default function Login() {
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace(redirectTo);
     } catch {
       setError(
         "Something went wrong while logging in. Please try again."
@@ -75,10 +83,8 @@ export default function Login() {
       </header>
 
       <section className="mx-auto grid min-h-[calc(100vh-150px)] max-w-6xl items-center gap-8 px-5 py-10 sm:px-8 lg:grid-cols-2 lg:gap-12">
-
         {/* Festive welcome panel */}
         <div className="relative hidden min-h-[580px] flex-col justify-center overflow-hidden rounded-[32px] bg-pine p-12 text-white lg:flex">
-
           <div
             aria-hidden="true"
             className="absolute -right-16 -top-16 h-64 w-64 rounded-full border border-white/10"
@@ -94,11 +100,8 @@ export default function Login() {
               ✨ The season of giving
             </span>
 
-            <div
-              aria-hidden="true"
-              className="my-8 text-8xl"
-            >
-              🎁
+            <div aria-hidden="true" className="my-8 text-8xl">
+              🎄
             </div>
 
             <h1 className="text-5xl font-bold leading-tight">
@@ -114,8 +117,8 @@ export default function Login() {
             </p>
 
             <div className="mt-10 space-y-4 text-sm text-white/90">
-              <p>🎄 Create and join festive gift exchanges</p>
-              <p>💌 Share your Christmas wishlist</p>
+              <p>🎁 Create and join festive gift exchanges</p>
+              <p>💝 Share your Christmas wishlist</p>
               <p>🎅 Discover your Secret Santa recipient</p>
             </div>
           </div>
@@ -123,7 +126,6 @@ export default function Login() {
 
         {/* Login card */}
         <div className="festive-card fade-up mx-auto w-full max-w-lg p-6 sm:p-10">
-
           <div className="text-center">
             <div
               aria-hidden="true"
@@ -241,7 +243,7 @@ export default function Login() {
           </div>
 
           <Link
-            href="/signup"
+            href={`/signup?next=${encodeURIComponent(redirectTo)}`}
             className="block w-full rounded-xl border border-burgundy px-5 py-3 text-center font-semibold text-burgundy transition hover:bg-burgundy hover:text-white"
           >
             Create an account
@@ -258,5 +260,21 @@ export default function Login() {
         Made with Christmas magic · SantaVerse
       </footer>
     </main>
+  );
+}
+
+export default function Login() {
+  return (
+    <Suspense
+      fallback={
+        <main className="festive-background flex min-h-screen items-center justify-center">
+          <p className="text-sm font-medium text-burgundy">
+            Loading SantaVerse...
+          </p>
+        </main>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }
