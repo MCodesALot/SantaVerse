@@ -11,6 +11,7 @@ import {
   generateDraw as generateDrawOperation,
   revealDraw as revealDrawOperation,
   getMyRecipient as getMyRecipientOperation,
+  getMyExchanges as getMyExchangesOperation,
 } from "@/lib/server/exchanges";
 
 import type {
@@ -23,6 +24,7 @@ import type {
   GenerateDrawInput,
   RevealDrawInput,
   GetMyRecipientInput,
+  GetMyExchangesInput,
 } from "@/types/backend";
 
 export async function createExchange(input: CreateExchangeInput) {
@@ -59,4 +61,8 @@ export async function revealDraw(input: RevealDrawInput) {
 
 export async function getMyRecipient(input: GetMyRecipientInput) {
   return getMyRecipientOperation(input);
+}
+
+export async function getMyExchanges(input: GetMyExchangesInput) {
+  return getMyExchangesOperation(input);
 }

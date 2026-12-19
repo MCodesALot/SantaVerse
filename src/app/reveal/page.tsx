@@ -1,8 +1,20 @@
 
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
+import { getMyRecipient } from "@/app/actions/exchanges";
+import type {
+  GetMyRecipientInput,
+  GetMyRecipientResult,
+} from "@/types/backend";
 
 type RevealStage =
   | "waiting"
@@ -12,54 +24,173 @@ type RevealStage =
   | "revealed";
 
 export default function RevealAssignment() {
-  const [stage, setStage] = useState<RevealStage>("waiting");
+  return (
+    <Suspense
+      fallback={
+        <main className="festive-background flex min-h-screen items-center justify-center p-6">
+          <div role="status" className="festive-card p-8 text-center">
+            <div className="text-4xl">🎅</div>
+            <p className="mt-4 font-semibold text-burgundy">
+              Preparing your Christmas surprise...
+            </p>
+          </div>
+        </main>
+      }
+    >
+      <RevealContent />
+    </Suspense>
+  );
+}
 
-  function startReveal() {
-    if (stage !== "waiting") return;
-
-    setStage("shaking");
-
-    setTimeout(() => {
-      setStage("drawing");
-
-      setTimeout(() => {
-        setStage("unfolding");
-
-        setTimeout(() => {
-          setStage("revealed");
-        }, 2200);
-      }, 2500);
-    }, 1800);
-  }
+function RevealContent() {
+  const searchParams = useSearchParams();
+  const exchangeId = searchParams.get("exchangeId")?.trim() ?? "";
 
   return (
-    <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
-      <div className="mx-auto max-w-3xl">
-        <Link
-          href="/dashboard"
-          className="text-sm font-medium text-[#8b2638] hover:underline"
-        >
-          ← Back to Dashboard
-        </Link>
+    <RevealExperience key={exchangeId} exchangeId={exchangeId} />
+  );
+}
 
-        <section className="mb-8 mt-8 text-center">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[#a34b56]">
+function RevealExperience({ exchangeId }: { exchangeId: string }) {
+  const [stage, setStage] = useState<RevealStage>("waiting");
+  const [result, setResult] = useState<GetMyRecipientResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const requestPending = useRef(false);
+
+  useEffect(() => {
+    let nextStage: RevealStage;
+    let duration: number;
+
+    switch (stage) {
+      case "shaking":
+        nextStage = "drawing";
+        duration = 1800;
+        break;
+      case "drawing":
+        nextStage = "unfolding";
+        duration = 2500;
+        break;
+      case "unfolding":
+        nextStage = "revealed";
+        duration = 2200;
+        break;
+      default:
+        return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setStage(nextStage);
+    }, duration);
+
+    return () => window.clearTimeout(timer);
+  }, [stage]);
+
+  async function startReveal() {
+    if (stage !== "waiting" || requestPending.current) return;
+
+    setError("");
+
+    if (!exchangeId) {
+      setError(
+        "No exchange selected. Please open the reveal page from your Secret Santa exchange."
+      );
+      return;
+    }
+
+    requestPending.current = true;
+    setLoading(true);
+
+    try {
+      const input: GetMyRecipientInput = { exchangeId };
+      const response = await getMyRecipient(input);
+
+      if (!response.success) {
+        setError(response.error.message);
+        return;
+      }
+
+      setResult(response.data);
+
+      if (
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        setStage("revealed");
+      } else {
+        setStage("shaking");
+      }
+    } catch {
+      setError(
+        "Something went wrong while retrieving your recipient. Please try again."
+      );
+    } finally {
+      requestPending.current = false;
+      setLoading(false);
+    }
+  }
+
+  const isAnimating =
+    stage === "shaking" ||
+    stage === "drawing" ||
+    stage === "unfolding";
+
+  return (
+    <main className="festive-background min-h-screen">
+      <header className="border-b border-border bg-white">
+        <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-2 text-xl font-extrabold text-burgundy sm:text-2xl"
+          >
+            🎅 SantaVerse
+          </Link>
+
+          <Link
+            href="/dashboard"
+            className="text-sm font-semibold text-burgundy hover:underline"
+          >
+            ← Dashboard
+          </Link>
+        </nav>
+      </header>
+
+      <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
+        <section className="fade-up mb-8 text-center">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[#fff0d5] text-4xl">
+            🎁
+          </div>
+
+          <p className="mt-6 text-xs font-bold uppercase tracking-widest text-burgundy">
             A little Christmas magic
           </p>
 
-          <h1 className="mb-4 text-4xl font-bold md:text-5xl">
-            The Secret Santa Reveal 🎅
+          <h1 className="mt-3 text-3xl font-extrabold sm:text-5xl">
+            The Secret Santa Reveal
           </h1>
 
-          <p className="text-[#76545a]">
+          <p className="mx-auto mt-4 max-w-lg leading-relaxed text-muted">
             Give Santa&apos;s hat a shake and discover your lucky recipient!
           </p>
         </section>
 
-        <section className="overflow-hidden rounded-3xl border border-[#eadbd5] bg-white p-8 text-center shadow-sm md:p-12">
-          {/* Animation stage */}
-          <div className="relative mx-auto mb-5 flex h-64 items-center justify-center">
-            {/* CSS Santa Hat */}
+        {!exchangeId && (
+          <div
+            role="status"
+            className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900"
+          >
+            No exchange selected. Open this page from your Secret Santa
+            exchange to discover your recipient.
+          </div>
+        )}
+
+        <section
+          aria-busy={loading || isAnimating}
+          className="festive-card fade-up overflow-hidden p-6 text-center sm:p-12"
+        >
+          <div
+            aria-hidden="true"
+            className="relative mx-auto mb-5 flex h-64 items-center justify-center"
+          >
             <div
               className={`santa-hat relative z-10 ${
                 stage === "shaking" ? "santa-shake" : ""
@@ -67,76 +198,88 @@ export default function RevealAssignment() {
                 stage === "drawing" ||
                 stage === "unfolding" ||
                 stage === "revealed"
-                  ? "hat-settle"
+                  ? "hat-open"
                   : ""
               }`}
             >
-              <div className="santa-hat-cone" />
-              <div className="santa-hat-brim" />
-              <div className="santa-hat-pom" />
+              <div className="hat-top" />
+              <div className="hat-brim" />
             </div>
 
-            {/* Folded paper */}
             {(stage === "drawing" ||
               stage === "unfolding" ||
               stage === "revealed") && (
               <div
-                className={`absolute z-20 ${
+                className={`reveal-paper ${
                   stage === "drawing"
-                    ? "paper-float"
+                    ? "paper-drawing"
                     : stage === "unfolding"
-                    ? "paper-unfold"
-                    : "paper-open"
+                      ? "paper-unfolding"
+                      : "paper-revealed"
                 }`}
               >
-                <div className="paper-sheet">
-                  <div className="paper-fold" />
-                  {stage === "revealed" && (
-                    <div className="paper-message">✨</div>
-                  )}
-                </div>
+                <span>🎁</span>
               </div>
             )}
 
             {stage === "shaking" && (
               <>
-                <span className="absolute left-1/4 top-5 text-3xl sparkle">✨</span>
-                <span className="absolute right-1/4 top-10 text-2xl sparkle">⭐</span>
-                <span className="absolute bottom-5 left-1/3 text-2xl sparkle">❄️</span>
+                <span className="sparkle absolute left-1/4 top-5 text-3xl">
+                  ✨
+                </span>
+                <span className="sparkle absolute right-1/4 top-10 text-2xl">
+                  ⭐
+                </span>
+                <span className="sparkle absolute bottom-5 left-1/3 text-2xl">
+                  ❄
+                </span>
               </>
             )}
           </div>
 
-          {/* Waiting */}
           {stage === "waiting" && (
             <>
-              <h2 className="mb-3 text-2xl font-bold">
-                Your destiny is in Santa&apos;s hat!
+              <h2 className="text-2xl font-bold text-burgundy">
+                Your Christmas surprise awaits!
               </h2>
 
-              <p className="mx-auto mb-8 max-w-md text-sm text-[#76545a]">
-                A little folded note is waiting inside. Give the hat a
-                shake and find out who you&apos;re gifting!
+              <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
+                Once your organiser reveals the draw, a little secret
+                note will be waiting inside Santa&apos;s hat.
               </p>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="mx-auto mt-6 max-w-md rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-relaxed text-red-700"
+                >
+                  {error}
+                </div>
+              )}
 
               <button
+                type="button"
                 onClick={startReveal}
-                className="rounded-xl bg-[#6f1d2c] px-8 py-4 font-semibold text-white transition hover:-translate-y-1 hover:bg-[#8b2638]"
+                disabled={loading || !exchangeId}
+                className="mx-auto mt-8 flex w-full max-w-sm items-center justify-center gap-3 rounded-xl bg-burgundy px-6 py-4 font-semibold text-white transition hover:bg-burgundy-dark disabled:cursor-not-allowed disabled:opacity-60"
               >
-                🎅 Shake Santa&apos;s Hat!
-              </button>
-            </>
-          )}
+                {loading && (
+                  <span
+                    aria-hidden="true"
+                    className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+                  />
+                )}
 
-          {stage === "shaking" && (
-            <div className="py-4">
-              <h2 className="text-2xl font-bold">
-                Shake, shake, shake! 🎄
-              </h2>
-              <p className="mt-3 text-sm text-[#76545a]">
-                Santa is mixing up the names...
+                {loading
+                  ? "Checking your assignment..."
+                  : "🎅 Shake Santa's Hat!"}
+              </button>
+
+              <p className="mt-4 text-xs leading-relaxed text-muted">
+                Your recipient can only be revealed after your organiser
+                releases the draw.
               </p>
-            </div>
+            </>
           )}
 
           {stage === "drawing" && (
@@ -144,7 +287,7 @@ export default function RevealAssignment() {
               <h2 className="text-2xl font-bold">
                 A little note has appeared! ✨
               </h2>
-              <p className="mt-3 text-sm text-[#76545a]">
+              <p className="mt-3 text-sm text-muted">
                 Let&apos;s carefully unfold it...
               </p>
             </div>
@@ -155,49 +298,69 @@ export default function RevealAssignment() {
               <h2 className="text-2xl font-bold">
                 The moment of truth... 🤫
               </h2>
-              <p className="mt-3 text-sm text-[#76545a]">
+              <p className="mt-3 text-sm text-muted">
                 Santa&apos;s secret is about to be revealed!
               </p>
             </div>
           )}
 
-          {stage === "revealed" && (
-            <div className="reveal-appear py-4">
-              <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-[#a34b56]">
+          {stage === "revealed" && result && (
+            <div aria-live="polite" className="reveal-appear py-4">
+              <p className="text-xs font-bold uppercase tracking-widest text-burgundy">
                 ✨ And your Secret Santa recipient is...
               </p>
 
-              <div className="mb-5 text-5xl">🎉</div>
+              <div className="mt-5 text-5xl">🎉</div>
 
-              <h2 className="mb-5 text-4xl font-bold text-[#8b2638]">
-                Your Secret Recipient!
-              </h2>
-
-              <p className="mx-auto max-w-md text-sm text-[#76545a]">
-                Their actual name will appear here once we connect
-                the secure assignment backend.
-              </p>
-
-              <div className="mt-7 rounded-2xl bg-[#fff8f0] p-5">
-                <p className="font-semibold">
-                  🎁 Time to find the perfect gift!
+              <div className="mt-6 rounded-3xl border border-[#d4af37]/40 bg-cream p-6 sm:p-8">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted">
+                  You are gifting
                 </p>
-                <p className="mt-2 text-sm text-[#76545a]">
-                  Keep the identity a secret and make their Christmas special.
+
+                <h2 className="mt-3 break-words text-3xl font-extrabold text-burgundy sm:text-5xl">
+                  {result.recipient.displayName}
+                </h2>
+
+                <p className="mt-4 text-sm leading-relaxed text-muted">
+                  It&apos;s your turn to make their Christmas a little
+                  more magical.
                 </p>
               </div>
+
+              <div className="mt-6 rounded-2xl bg-[#e4f1e8] p-5">
+                <p className="font-bold text-pine">
+                  🎁 Time to find the perfect gift!
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-pine">
+                  Keep their identity a secret and make their Christmas
+                  special.
+                </p>
+              </div>
+
+              <Link
+                href="/dashboard"
+                className="mx-auto mt-8 block max-w-sm rounded-xl bg-pine px-6 py-4 font-semibold text-white transition hover:bg-[#123d2e]"
+              >
+                Back to Dashboard
+              </Link>
             </div>
           )}
         </section>
 
-        <div className="mt-8 rounded-2xl border border-[#eadbd5] bg-white p-5 text-center">
-          <p className="text-sm font-semibold">
-            🤫 Remember: It&apos;s a secret!
+        <section className="festive-card mt-7 p-6 text-center">
+          <div className="text-3xl">🤫</div>
+          <h2 className="mt-3 font-bold text-burgundy">
+            Remember, it&apos;s a secret!
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+            Your assignment is meant only for you. Keep the surprise alive
+            until gifting day!
           </p>
-          <p className="mt-2 text-xs text-[#98777b]">
-            Your assignment should only be visible to you.
-          </p>
-        </div>
+        </section>
+
+        <footer className="mt-12 text-center text-sm text-muted">
+          Made with ❤️ and a little Christmas magic.
+        </footer>
       </div>
     </main>
   );
