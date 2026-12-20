@@ -1,10 +1,50 @@
-
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/server/auth";
+import { getMyExchanges } from "@/app/actions/exchanges";
 import SignOutButton from "@/components/sign-out-button";
+
+function formatDate(date: string | null) {
+  if (!date) return "Date not set";
+
+  return new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function formatBudget(amount: number, currency: string) {
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount}`;
+  }
+}
+
+function getStatusLabel(status: string) {
+  switch (status) {
+    case "open":
+      return "Registration Open";
+    case "closed":
+      return "Registration Closed";
+    case "drawn":
+      return "Draw Completed";
+    default:
+      return status;
+  }
+}
 
 export default async function Dashboard() {
   const user = await getCurrentUser();
+  const exchangesResponse = await getMyExchanges({});
+
+  const exchanges = exchangesResponse.success
+    ? exchangesResponse.data.exchanges
+    : [];
 
   return (
     <main className="festive-background min-h-screen">
@@ -33,6 +73,7 @@ export default async function Dashboard() {
       </header>
 
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
+        {/* Welcome section */}
         <section className="fade-up relative overflow-hidden rounded-3xl bg-burgundy px-7 py-10 text-white sm:px-12 sm:py-14">
           <div
             aria-hidden="true"
@@ -72,6 +113,7 @@ export default async function Dashboard() {
           </div>
         </section>
 
+        {/* Create and join sections */}
         <section className="mt-10">
           <h2 className="text-2xl font-bold text-foreground">
             Get the festivities started
@@ -132,6 +174,7 @@ export default async function Dashboard() {
           </div>
         </section>
 
+        {/* My Exchanges */}
         <section className="mt-12">
           <h2 className="text-2xl font-bold">
             My Exchanges
@@ -141,39 +184,157 @@ export default async function Dashboard() {
             Keep track of your Secret Santa celebrations.
           </p>
 
-          <div className="festive-card mt-6 px-6 py-14 text-center">
-            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-cream text-5xl">
-              🎅
+          {!exchangesResponse.success ? (
+            <div
+              role="alert"
+              className="festive-card mt-6 px-6 py-10 text-center"
+            >
+              <div className="text-5xl">⚠️</div>
+
+              <h3 className="mt-5 text-xl font-bold">
+                Couldn't load your exchanges
+              </h3>
+
+              <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
+                {exchangesResponse.error.message}
+              </p>
+
+              <p className="mt-3 text-xs text-muted">
+                Please refresh the page and try again.
+              </p>
             </div>
+          ) : exchanges.length === 0 ? (
+            <div className="festive-card mt-6 px-6 py-14 text-center">
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-cream text-5xl">
+                🎅
+              </div>
 
-            <h3 className="mt-6 text-xl font-bold">
-              No exchanges yet!
-            </h3>
+              <h3 className="mt-6 text-xl font-bold">
+                No exchanges yet!
+              </h3>
 
-            <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted">
-              Your Christmas adventures are waiting.
-              Create your first exchange or join one
-              using an invitation code.
-            </p>
+              <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted">
+                Your Christmas adventures are waiting.
+                Create your first exchange or join one
+                using an invitation code.
+              </p>
 
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <Link
-                href="/create"
-                className="rounded-xl bg-burgundy px-6 py-3 text-sm font-semibold text-white hover:bg-burgundy-dark"
-              >
-                Create Exchange
-              </Link>
+              <div className="mt-7 flex flex-wrap justify-center gap-3">
+                <Link
+                  href="/create"
+                  className="rounded-xl bg-burgundy px-6 py-3 text-sm font-semibold text-white hover:bg-burgundy-dark"
+                >
+                  Create Exchange
+                </Link>
 
-              <Link
-                href="/join"
-                className="rounded-xl border border-border bg-white px-6 py-3 text-sm font-semibold text-burgundy hover:bg-cream"
-              >
-                Join Exchange
-              </Link>
+                <Link
+                  href="/join"
+                  className="rounded-xl border border-border bg-white px-6 py-3 text-sm font-semibold text-burgundy hover:bg-cream"
+                >
+                  Join Exchange
+                </Link>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="mt-6 grid gap-5 md:grid-cols-2">
+              {exchanges.map((exchange) => (
+                <article
+                  key={exchange.id}
+                  className="festive-card p-6 sm:p-7"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-xl font-bold text-foreground">
+                        {exchange.name}
+                      </h3>
+
+                      <p className="mt-2 text-sm text-muted">
+                        {exchange.description || "A little Christmas magic with friends."}
+                      </p>
+                    </div>
+
+                    <span className="rounded-full bg-[#edf6ef] px-3 py-1.5 text-xs font-semibold text-pine">
+                      {exchange.role === "both"
+                        ? "Organizer & Participant"
+                        : exchange.role === "organizer"
+                          ? "Organizer"
+                          : "Participant"}
+                    </span>
+                  </div>
+
+                  <div className="mt-6 grid grid-cols-2 gap-4">
+                    <div className="rounded-xl bg-cream p-4">
+                      <p className="text-xs text-muted">
+                        Gift Budget
+                      </p>
+
+                      <p className="mt-1 font-bold text-burgundy">
+                        {formatBudget(
+                          exchange.giftBudget,
+                          exchange.currency
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-cream p-4">
+                      <p className="text-xs text-muted">
+                        Participants
+                      </p>
+
+                      <p className="mt-1 font-bold text-burgundy">
+                        {exchange.participantCount} / {exchange.maxParticipants}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-cream p-4">
+                      <p className="text-xs text-muted">
+                        Exchange Date
+                      </p>
+
+                      <p className="mt-1 text-sm font-semibold text-foreground">
+                        {formatDate(exchange.exchangeDate)}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-cream p-4">
+                      <p className="text-xs text-muted">
+                        Registration Deadline
+                      </p>
+
+                      <p className="mt-1 text-sm font-semibold text-foreground">
+                        {formatDate(exchange.registrationDeadline)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                    <span className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground">
+                      {getStatusLabel(exchange.status)}
+                    </span>
+
+                    {exchange.role === "participant" ? (
+                      <Link
+                        href={`/wishlist?exchangeId=${encodeURIComponent(exchange.id)}`}
+                        className="rounded-xl bg-burgundy px-5 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-dark"
+                      >
+                        Open Wishlist →
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/participants?exchangeId=${encodeURIComponent(exchange.id)}`}
+                        className="rounded-xl bg-burgundy px-5 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-dark"
+                      >
+                        Manage Exchange →
+                      </Link>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
+        {/* Closing message */}
         <section className="mt-10 rounded-2xl border border-[#d5e6dc] bg-[#edf6ef] p-6 text-center">
           <p className="text-sm font-medium text-pine sm:text-base">
             ✨ The best gifts are not always under the tree.
