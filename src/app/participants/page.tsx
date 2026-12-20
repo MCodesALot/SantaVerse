@@ -1,46 +1,103 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import {
+  getExchange,
+  getParticipants,
+} from "@/app/actions/exchanges";
 
-"use client";
+interface ParticipantsPageProps {
+  searchParams: Promise<{
+    exchangeId?: string | string[];
+  }>;
+}
 
-import { useState } from "react";
+function formatDate(date: string | null) {
+  if (!date) return "Not set";
 
-const initialParticipants = [
-  { id: 1, name: "Alex Morgan", email: "alex@example.com", wishlist: true, status: "Joined" },
-  { id: 2, name: "Jamie Smith", email: "jamie@example.com", wishlist: true, status: "Joined" },
-  { id: 3, name: "Taylor Brown", email: "taylor@example.com", wishlist: false, status: "Joined" },
-  { id: 4, name: "Jordan Lee", email: "jordan@example.com", wishlist: false, status: "Invitation pending" },
-];
+  return new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
 
-export default function Participants() {
-  const [participants, setParticipants] = useState(initialParticipants);
+async function ParticipantsContent({
+  searchParams,
+}: ParticipantsPageProps) {
+  const params = await searchParams;
+  const exchangeId = params.exchangeId;
 
-  const joined = participants.filter(
-    (person) => person.status === "Joined"
-  );
-
-  const pending = participants.filter(
-    (person) => person.status === "Invitation pending"
-  );
-
-  const wishlistCompleted = joined.filter(
-    (person) => person.wishlist
-  ).length;
-
-  function removeParticipant(id: number) {
-    setParticipants((current) =>
-      current.filter((person) => person.id !== id)
+  if (!exchangeId || Array.isArray(exchangeId)) {
+    return (
+      <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
+        <div className="mx-auto max-w-6xl">
+          <Link href="/dashboard" className="text-sm font-medium text-[#8b2638] hover:underline">
+            ← Back to Dashboard
+          </Link>
+          <p className="mt-8 text-red-700">
+            No valid exchange was selected. Please return to your dashboard.
+          </p>
+        </div>
+      </main>
     );
   }
+
+  const [exchangeResult, participantsResult] = await Promise.all([
+    getExchange({ exchangeId }),
+    getParticipants({ exchangeId }),
+  ]);
+
+  if (!exchangeResult.success) {
+    return (
+      <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
+        <div className="mx-auto max-w-6xl">
+          <Link href="/dashboard" className="text-sm font-medium text-[#8b2638] hover:underline">
+            ← Back to Dashboard
+          </Link>
+          <p className="mt-8 text-red-700">
+            Could not load exchange: {exchangeResult.error.message}
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!participantsResult.success) {
+    return (
+      <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
+        <div className="mx-auto max-w-6xl">
+          <Link href="/dashboard" className="text-sm font-medium text-[#8b2638] hover:underline">
+            ← Back to Dashboard
+          </Link>
+          <p className="mt-8 text-red-700">
+            Could not load participants: {participantsResult.error.message}
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  const { exchange, participantCount } = exchangeResult.data;
+  const participants = participantsResult.data.participants;
+
+  const wishlistCompleted = participants.filter(
+    (person) => person.wishlistCompleted
+  ).length;
+
+  const allWishlistsCompleted =
+    participants.length > 0 &&
+    wishlistCompleted === participants.length;
 
   return (
     <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
       <div className="mx-auto max-w-6xl">
 
-        <a
+        <Link
           href="/dashboard"
           className="text-sm font-medium text-[#8b2638] hover:underline"
         >
           ← Back to Dashboard
-        </a>
+        </Link>
 
         <section className="mb-8 mt-8">
           <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[#a34b56]">
@@ -48,7 +105,7 @@ export default function Participants() {
           </p>
 
           <h1 className="mb-3 text-4xl font-bold">
-            Manage Participants 👥
+            Manage Participants 🎅
           </h1>
 
           <p className="text-[#76545a]">
@@ -63,11 +120,17 @@ export default function Participants() {
           </p>
 
           <h2 className="mb-2 text-2xl font-bold">
-            Christmas Gift Exchange 🎄
+            {exchange.name} 🎄
           </h2>
 
           <p className="text-sm text-[#f5dfe1]">
-            Gift Budget: ₹500 · Exchange Date: 25 December
+            Gift Budget: {new Intl.NumberFormat("en-IN", {
+              style: "currency",
+              currency: exchange.currency || "INR",
+              maximumFractionDigits: 0,
+            }).format(exchange.giftBudget)}
+            {" · "}
+            Exchange Date: {formatDate(exchange.exchangeDate)}
           </p>
         </section>
 
@@ -75,30 +138,30 @@ export default function Participants() {
         <section className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
           <div className="rounded-2xl border border-[#eadbd5] bg-white p-5">
-            <p className="text-sm text-[#76545a]">Total Participants</p>
+            <p className="text-sm text-[#76545a]">Joined Participants</p>
             <h3 className="mt-2 text-3xl font-bold">
-              {participants.length}
+              {participantCount}
             </h3>
           </div>
 
           <div className="rounded-2xl border border-[#eadbd5] bg-white p-5">
-            <p className="text-sm text-[#76545a]">Joined</p>
+            <p className="text-sm text-[#76545a]">Maximum Capacity</p>
             <h3 className="mt-2 text-3xl font-bold text-green-700">
-              {joined.length}
+              {exchange.maxParticipants}
             </h3>
           </div>
 
           <div className="rounded-2xl border border-[#eadbd5] bg-white p-5">
-            <p className="text-sm text-[#76545a]">Pending Invitations</p>
+            <p className="text-sm text-[#76545a]">Available Spots</p>
             <h3 className="mt-2 text-3xl font-bold text-orange-600">
-              {pending.length}
+              {Math.max(0, exchange.maxParticipants - participantCount)}
             </h3>
           </div>
 
           <div className="rounded-2xl border border-[#eadbd5] bg-white p-5">
             <p className="text-sm text-[#76545a]">Wishlists Completed</p>
             <h3 className="mt-2 text-3xl font-bold text-[#8b2638]">
-              {wishlistCompleted}/{joined.length}
+              {wishlistCompleted}/{participants.length}
             </h3>
           </div>
 
@@ -113,7 +176,7 @@ export default function Participants() {
             </h2>
 
             <span className="rounded-full bg-[#fff0e8] px-4 py-2 text-sm font-semibold text-[#8b2638]">
-              {joined.length} Joined
+              {participantCount} Joined
             </span>
           </div>
 
@@ -132,40 +195,31 @@ export default function Participants() {
 
                   <div>
                     <h3 className="font-semibold">
-                      {person.name}
+                      {person.displayName}
                     </h3>
                     <p className="text-sm text-[#76545a]">
-                      {person.email}
+                      Joined {formatDate(person.joinedAt)}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
 
+                  <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                    Joined
+                  </span>
+
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                      person.status === "Joined"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-orange-100 text-orange-700"
+                    className={`text-xs font-medium ${
+                      person.wishlistCompleted
+                        ? "text-green-700"
+                        : "text-orange-600"
                     }`}
                   >
-                    {person.status}
+                    {person.wishlistCompleted
+                      ? "✓ Wishlist complete"
+                      : "Wishlist pending"}
                   </span>
-
-                  <span className="text-xs text-[#76545a]">
-                    {person.status === "Joined"
-                      ? person.wishlist
-                        ? "✓ Wishlist complete"
-                        : "Wishlist pending"
-                      : "Awaiting registration"}
-                  </span>
-
-                  <button
-                    onClick={() => removeParticipant(person.id)}
-                    className="rounded-lg border border-[#e5c9c2] px-3 py-2 text-xs font-semibold text-[#8b2638] hover:bg-[#fff0e8]"
-                  >
-                    Remove
-                  </button>
 
                 </div>
 
@@ -174,7 +228,7 @@ export default function Participants() {
 
             {participants.length === 0 && (
               <p className="py-8 text-center text-sm text-[#76545a]">
-                No participants yet.
+                No participants have joined this exchange yet.
               </p>
             )}
 
@@ -195,25 +249,34 @@ export default function Participants() {
             before starting the Secret Santa draw.
           </p>
 
-          <button
-            disabled={
-              joined.length < 2 ||
-              wishlistCompleted !== joined.length
-            }
-            className="rounded-xl bg-[#6f1d2c] px-8 py-4 font-semibold text-white transition hover:bg-[#8b2638] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Start Secret Santa Draw 🎅
-          </button>
-
-          {wishlistCompleted !== joined.length && (
-            <p className="mt-4 text-xs text-orange-600">
-              Waiting for all joined participants to complete their wishlists.
-            </p>
-          )}
+          <p className="text-sm font-semibold text-[#8b2638]">
+            {participants.length < 2
+              ? "At least two participants are required."
+              : !allWishlistsCompleted
+                ? "Waiting for all participants to complete their wishlists."
+                : "All participants are ready for the draw."}
+          </p>
 
         </section>
 
       </div>
     </main>
+  );
+}
+export default function ParticipantsPage({
+  searchParams,
+}: ParticipantsPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
+          <div className="mx-auto max-w-6xl">
+            Loading exchange participants...
+          </div>
+        </main>
+      }
+    >
+      <ParticipantsContent searchParams={searchParams} />
+    </Suspense>
   );
 }
