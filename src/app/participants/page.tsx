@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import CopyInvitationCode from "@/components/copy-invitation-code";
+import GenerateDrawButton from "@/components/generate-draw-button";
 import {
   getExchange,
   getParticipants,
@@ -43,6 +44,7 @@ async function ParticipantsContent({
           >
             ← Back to Dashboard
           </Link>
+
           <p className="mt-8 text-red-700">
             No valid exchange was selected. Please return to your dashboard.
           </p>
@@ -109,6 +111,7 @@ async function ParticipantsContent({
           >
             ← Back to Dashboard
           </Link>
+
           <p className="mt-8 text-red-700">
             Could not load exchange: {exchangeResult.error.message}
           </p>
@@ -127,6 +130,7 @@ async function ParticipantsContent({
           >
             ← Back to Dashboard
           </Link>
+
           <p className="mt-8 text-red-700">
             Could not load participants: {participantsResult.error.message}
           </p>
@@ -145,6 +149,14 @@ async function ParticipantsContent({
   const allWishlistsCompleted =
     participants.length > 0 &&
     wishlistCompleted === participants.length;
+
+  const canGenerateDraw =
+    participants.length >= 3 &&
+    allWishlistsCompleted &&
+    !exchange.revealedAt;
+
+  const isRegeneration =
+    exchange.status === "drawn" && !exchange.revealedAt;
 
   return (
     <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
@@ -223,6 +235,7 @@ async function ParticipantsContent({
             <p className="text-sm text-[#76545a]">
               Joined Participants
             </p>
+
             <h3 className="mt-2 text-3xl font-bold">
               {participantCount}
             </h3>
@@ -232,6 +245,7 @@ async function ParticipantsContent({
             <p className="text-sm text-[#76545a]">
               Maximum Capacity
             </p>
+
             <h3 className="mt-2 text-3xl font-bold text-green-700">
               {exchange.maxParticipants}
             </h3>
@@ -241,6 +255,7 @@ async function ParticipantsContent({
             <p className="text-sm text-[#76545a]">
               Available Spots
             </p>
+
             <h3 className="mt-2 text-3xl font-bold text-orange-600">
               {Math.max(0, exchange.maxParticipants - participantCount)}
             </h3>
@@ -250,6 +265,7 @@ async function ParticipantsContent({
             <p className="text-sm text-[#76545a]">
               Wishlists Completed
             </p>
+
             <h3 className="mt-2 text-3xl font-bold text-[#8b2638]">
               {wishlistCompleted}/{participants.length}
             </h3>
@@ -283,6 +299,7 @@ async function ParticipantsContent({
                     <h3 className="font-semibold">
                       {person.displayName}
                     </h3>
+
                     <p className="text-sm text-[#76545a]">
                       Joined {formatDate(person.joinedAt)}
                     </p>
@@ -317,7 +334,7 @@ async function ParticipantsContent({
           </div>
         </section>
 
-        {/* Matching */}
+        {/* Matching / Draw Generation */}
         <section className="rounded-3xl border border-[#eadbd5] bg-white p-8 text-center shadow-sm">
           <div className="mb-4 text-5xl">🎁</div>
 
@@ -331,12 +348,29 @@ async function ParticipantsContent({
           </p>
 
           <p className="text-sm font-semibold text-[#8b2638]">
-            {participants.length < 2
-              ? "At least two participants are required."
+            {participants.length < 3
+              ? "At least 3 participants are required."
               : !allWishlistsCompleted
                 ? "Waiting for all participants to complete their wishlists."
-                : "All participants are ready for the draw."}
+                : exchange.revealedAt
+                  ? "The Secret Santa draw has already been revealed."
+                  : isRegeneration
+                    ? "A draw already exists. You can regenerate it before reveal."
+                    : "All participants are ready for the draw."}
           </p>
+
+          {canGenerateDraw && (
+            <GenerateDrawButton
+              exchangeId={exchange.id}
+              isRegeneration={isRegeneration}
+            />
+          )}
+
+          {exchange.revealedAt && (
+            <p className="mt-4 text-sm font-medium text-green-700">
+              The draw has been revealed. Assignments are now available to participants.
+            </p>
+          )}
         </section>
       </div>
     </main>
