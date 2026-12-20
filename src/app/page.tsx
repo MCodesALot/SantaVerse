@@ -1,24 +1,72 @@
-
 import Link from "next/link";
+import { Suspense } from "react";
+import { getCurrentUser, UnauthorizedError } from "@/lib/server/auth";
 
 export default function Home() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#fffaf2] text-[#401c27]">
+          <nav className="flex items-center justify-between px-8 py-6">
+            <h1 className="text-2xl font-bold">
+              🎅 Secret Santa, Sorted.
+            </h1>
+          </nav>
+          <section className="mx-auto flex max-w-6xl justify-center px-6 py-24">
+            <p className="text-sm text-[#765b5b]">
+              Loading SantaVerse...
+            </p>
+          </section>
+        </main>
+      }
+    >
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
+  let isAuthenticated = false;
+
+  try {
+    await getCurrentUser();
+    isAuthenticated = true;
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      isAuthenticated = false;
+    } else {
+      throw error;
+    }
+  }
+
   return (
     <main className="min-h-screen bg-[#fffaf2] text-[#401c27]">
       <nav className="flex items-center justify-between px-8 py-6">
         <h1 className="text-2xl font-bold">
-          🎁 Secret Santa, Sorted.
+          🎅 Secret Santa, Sorted.
         </h1>
 
         <div className="flex items-center gap-6">
-          <Link href="/login" className="font-medium hover:text-red-700">
-            Log in
-          </Link>
-          <Link
-            href="/signup"
-            className="rounded-full bg-[#762d3e] px-6 py-3 text-white hover:bg-[#5d2030]"
-          >
-            Get Started
-          </Link>
+          {isAuthenticated ? (
+            <Link
+              href="/dashboard"
+              className="rounded-full bg-[#762d3e] px-6 py-3 font-semibold text-white hover:bg-[#5d2030]"
+            >
+              Go to Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link href="/login" className="font-medium hover:text-red-700">
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="rounded-full bg-[#762d3e] px-6 py-3 text-white hover:bg-[#5d2030]"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
         </div>
       </nav>
 
@@ -41,19 +89,29 @@ export default function Home() {
         </p>
 
         <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <Link
-            href="/signup"
-            className="rounded-full bg-[#762d3e] px-8 py-4 font-semibold text-white shadow-lg hover:bg-[#5d2030]"
-          >
-            Create your exchange →
-          </Link>
-
-          <Link
-            href="/join"
-            className="rounded-full border border-[#762d3e] px-8 py-4 font-semibold hover:bg-[#f4e5d9]"
-          >
-            Join an exchange
-          </Link>
+          {isAuthenticated ? (
+            <Link
+              href="/dashboard"
+              className="rounded-full bg-[#762d3e] px-8 py-4 font-semibold text-white shadow-lg hover:bg-[#5d2030]"
+            >
+              Go to your Dashboard →
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/signup"
+                className="rounded-full bg-[#762d3e] px-8 py-4 font-semibold text-white shadow-lg hover:bg-[#5d2030]"
+              >
+                Create your exchange →
+              </Link>
+              <Link
+                href="/join"
+                className="rounded-full border border-[#762d3e] px-8 py-4 font-semibold hover:bg-[#f4e5d9]"
+              >
+                Join an exchange
+              </Link>
+            </>
+          )}
         </div>
 
         <div className="mt-20 grid w-full gap-6 text-left md:grid-cols-3">
@@ -62,15 +120,13 @@ export default function Home() {
             title="Create your exchange"
             description="Set your budget, invite friends and bring everyone together."
           />
-
           <Feature
             icon="🎁"
             title="Make a wishlist"
             description="Share gift ideas so your Secret Santa knows what you love."
           />
-
           <Feature
-            icon="💌"
+            icon="🎉"
             title="Reveal the surprise"
             description="Get your assignment privately and keep the magic alive."
           />

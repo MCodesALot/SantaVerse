@@ -50,7 +50,7 @@ export default async function Dashboard() {
     <main className="festive-background min-h-screen">
       <header className="border-b border-border bg-white/90">
         <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <Link href="/" className="flex items-center gap-3">
+          <Link href="/dashboard" className="flex items-center gap-3">
             <span className="text-3xl">🎅</span>
             <span className="text-2xl font-extrabold text-burgundy">
               SantaVerse
