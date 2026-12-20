@@ -1,6 +1,8 @@
 
 "use server";
 
+import { getCurrentUser } from "@/lib/server/auth";
+
 import {
   createExchange as createExchangeOperation,
   joinExchange as joinExchangeOperation,
@@ -28,6 +30,15 @@ import type {
   GetMyExchangesInput,
   GetExchangeInvitationCodeInput,
 } from "@/types/backend";
+
+export async function checkWishlistAuthentication() {
+  try {
+    await getCurrentUser();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export async function createExchange(input: CreateExchangeInput) {
   return createExchangeOperation(input);
@@ -68,6 +79,7 @@ export async function getMyRecipient(input: GetMyRecipientInput) {
 export async function getMyExchanges(input: GetMyExchangesInput) {
   return getMyExchangesOperation(input);
 }
+
 export async function getExchangeInvitationCode(
   input: GetExchangeInvitationCodeInput
 ) {

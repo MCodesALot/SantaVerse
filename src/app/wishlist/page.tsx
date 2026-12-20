@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import {
+  checkWishlistAuthentication,
   getExchange,
   getMyWishlist,
   saveWishlist,
@@ -90,6 +91,16 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
       setExchange(null);
 
       try {
+        const isAuthenticated = await checkWishlistAuthentication();
+
+        if (!active) return;
+
+        if (!isAuthenticated) {
+          setAccessDenied(true);
+          setError("Please log in to access your wishlist.");
+          return;
+        }
+
         const exchangeResponse = await getExchange({ exchangeId });
 
         if (!active) return;
