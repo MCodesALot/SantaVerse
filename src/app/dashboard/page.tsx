@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/server/auth";
 import { getMyExchanges } from "@/app/actions/exchanges";
@@ -73,6 +74,7 @@ export default async function Dashboard() {
       </header>
 
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
+
         {/* Welcome section */}
         <section className="fade-up relative overflow-hidden rounded-3xl bg-burgundy px-7 py-10 text-white sm:px-12 sm:py-14">
           <div
@@ -192,7 +194,7 @@ export default async function Dashboard() {
               <div className="text-5xl">⚠️</div>
 
               <h3 className="mt-5 text-xl font-bold">
-                Couldn't load your exchanges
+                Couldn&apos;t load your exchanges
               </h3>
 
               <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
@@ -312,21 +314,25 @@ export default async function Dashboard() {
                       {getStatusLabel(exchange.status)}
                     </span>
 
-                    {exchange.role === "participant" ? (
-                      <Link
-                        href={`/wishlist?exchangeId=${encodeURIComponent(exchange.id)}`}
-                        className="rounded-xl bg-burgundy px-5 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-dark"
-                      >
-                        Open Wishlist →
-                      </Link>
-                    ) : (
-                      <Link
-                        href={`/participants?exchangeId=${encodeURIComponent(exchange.id)}`}
-                        className="rounded-xl bg-burgundy px-5 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-dark"
-                      >
-                        Manage Exchange →
-                      </Link>
-                    )}
+                    <div className="flex flex-wrap gap-3">
+                      {exchange.role !== "participant" && (
+                        <Link
+                          href={`/participants?exchangeId=${encodeURIComponent(exchange.id)}`}
+                          className="rounded-xl bg-burgundy px-5 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-dark"
+                        >
+                          Manage Exchange →
+                        </Link>
+                      )}
+
+                      {exchange.role !== "organizer" && (
+                        <Link
+                          href={`/wishlist?exchangeId=${encodeURIComponent(exchange.id)}`}
+                          className="rounded-xl border border-burgundy px-5 py-2.5 text-sm font-semibold text-burgundy hover:bg-cream"
+                        >
+                          Open Wishlist →
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </article>
               ))}
