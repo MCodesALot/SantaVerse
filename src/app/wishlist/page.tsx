@@ -478,7 +478,7 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
                         href="/dashboard"
                         className="text-sm font-semibold text-muted hover:text-burgundy hover:underline"
                       >
-                        I'll complete my wishlist later →
+                        I&apos;ll complete my wishlist later →
                       </Link>
                     </div>
                   )}
