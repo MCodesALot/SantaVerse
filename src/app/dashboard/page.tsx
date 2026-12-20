@@ -251,7 +251,8 @@ export default async function Dashboard() {
                       </h3>
 
                       <p className="mt-2 text-sm text-muted">
-                        {exchange.description || "A little Christmas magic with friends."}
+                        {exchange.description ||
+                          "A little Christmas magic with friends."}
                       </p>
                     </div>
 
@@ -315,6 +316,7 @@ export default async function Dashboard() {
                     </span>
 
                     <div className="flex flex-wrap gap-3">
+                      {/* Organizer actions */}
                       {exchange.role !== "participant" && (
                         <Link
                           href={`/participants?exchangeId=${encodeURIComponent(exchange.id)}`}
@@ -324,13 +326,26 @@ export default async function Dashboard() {
                         </Link>
                       )}
 
+                      {/* Participant actions */}
                       {exchange.role !== "organizer" && (
-                        <Link
-                          href={`/wishlist?exchangeId=${encodeURIComponent(exchange.id)}`}
-                          className="rounded-xl border border-burgundy px-5 py-2.5 text-sm font-semibold text-burgundy hover:bg-cream"
-                        >
-                          Open Wishlist →
-                        </Link>
+                        <>
+                          <Link
+                            href={`/wishlist?exchangeId=${encodeURIComponent(exchange.id)}`}
+                            className="rounded-xl border border-burgundy px-5 py-2.5 text-sm font-semibold text-burgundy hover:bg-cream"
+                          >
+                            Open Wishlist →
+                          </Link>
+
+                          {/* Available only after the draw is revealed */}
+                          {exchange.revealedAt !== null && (
+                            <Link
+                              href={`/reveal?exchangeId=${encodeURIComponent(exchange.id)}`}
+                              className="rounded-xl bg-pine px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#123d2e]"
+                            >
+                              Discover Recipient →
+                            </Link>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
