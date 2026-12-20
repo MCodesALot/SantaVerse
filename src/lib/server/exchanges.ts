@@ -32,6 +32,8 @@ import type {
   GetMyExchangesResult,
   MyExchange,
   MyExchangeRole,
+  GetExchangeInvitationCodeInput,
+  GetExchangeInvitationCodeResult,
 } from "@/types/backend";
 
 // Generate a secure, random invitation code.
@@ -698,6 +700,74 @@ export async function getExchange(
       error: {
         code: "GET_EXCHANGE_FAILED",
         message: "Unable to retrieve exchange details.",
+      },
+    };
+  }
+}
+export async function getExchangeInvitationCode(
+  input: GetExchangeInvitationCodeInput
+): Promise<BackendResponse<GetExchangeInvitationCodeResult>> {
+  const { exchangeId } = input;
+
+  if (
+    typeof exchangeId !== "string" ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(exchangeId)
+  ) {
+    return {
+      success: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid exchange ID.",
+      },
+    };
+  }
+
+  try {
+    const user = await getCurrentUser();
+    const pool = await getDbPool();
+
+    const result = await pool.query<{ invitation_code: string }>(
+      `SELECT invitation_code
+       FROM public.exchanges
+       WHERE id = $1
+         AND organizer_id = $2`,
+      [exchangeId, user.id]
+    );
+
+    const row = result.rows[0];
+
+    if (!row) {
+      return {
+        success: false,
+        error: {
+          code: "EXCHANGE_NOT_FOUND",
+          message: "Exchange not found or you do not have permission.",
+        },
+      };
+    }
+
+    return {
+      success: true,
+      data: {
+        invitationCode: row.invitation_code,
+      },
+    };
+  } catch (error: unknown) {
+    if (error instanceof UnauthorizedError) {
+      return {
+        success: false,
+        error: {
+          code: "UNAUTHORIZED",
+          message: "Please log in to retrieve the invitation code.",
+        },
+      };
+    }
+
+    return {
+      success: false,
+      error: {
+        code: "GET_INVITATION_CODE_FAILED",
+        message: "Unable to retrieve the invitation code.",
       },
     };
   }

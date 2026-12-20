@@ -78,6 +78,9 @@ export interface JoinExchangeInput {
 export interface GetExchangeInput {
   exchangeId: string;
 }
+export interface GetExchangeInvitationCodeInput {
+  exchangeId: string;
+}
 
 export interface SaveWishlistInput {
   exchangeId: string;
@@ -135,6 +138,9 @@ export interface JoinExchangeResult {
 export interface GetExchangeResult {
   exchange: Exchange;
   participantCount: number;
+}
+export interface GetExchangeInvitationCodeResult {
+  invitationCode: string;
 }
 
 export interface SaveWishlistResult {
