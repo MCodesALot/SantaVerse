@@ -8,6 +8,12 @@ Whether you're organising an exchange among friends, classmates, or colleagues, 
 
 Built as part of **AWS Winter Hacks**, SantaVerse combines a responsive web interface with a cloud-backed architecture to deliver a complete Secret Santa experience.
 
+## 🌐 Live Demo
+
+**Experience SantaVerse:** [Open SantaVerse](https://preview-udhh--santaverse.amplify.app)
+
+Explore the deployed application and experience the Secret Santa exchange lifecycle, from joining an exchange to discovering your assigned recipient.
+
 ---
 
 ## ✨ Features
@@ -15,7 +21,7 @@ Built as part of **AWS Winter Hacks**, SantaVerse combines a responsive web inte
 ### 🎄 Exchange Management
 - Create a Secret Santa exchange with its details and gift budget.
 - Generate an exchange code for participants to join.
-- Allow participants to join an existing exchange using the invitation code.
+- Allow participants to join an existing exchange using an invitation code.
 - Manage exchange participants through the organiser dashboard.
 - Keep exchange-related information organised in one place.
 
@@ -32,20 +38,20 @@ Participants can create and manage wishlists containing:
 - Personal interests.
 - Things they would prefer to avoid.
 
-The exchange's organiser-defined gift budget is intended to be displayed as a read-only value on participant wishlists, ensuring everyone follows the same budget.
+Each exchange has an organiser-defined gift budget. The intended wishlist experience uses this shared budget rather than asking participants to set separate budget ranges.
 
 ### 🎅 Secret Santa Draw
 - Generate Secret Santa assignments for participants.
 - Ensure participants receive unique recipient assignments.
 - Keep assignments private before the reveal.
-- Prevent participants from accessing other participants' assignments.
+- Restrict recipient information to the appropriate participant.
 
 ### 🎬 Interactive Recipient Reveal
 
-The reveal experience is designed to make discovering your recipient more exciting.
+The reveal experience makes discovering your assigned recipient more exciting through an animated sequence.
 
 It includes:
-- A Santa hat animation.
+- An animated Santa hat.
 - A shaking and drawing sequence.
 - A folded-paper animation.
 - An unfolding reveal.
@@ -78,38 +84,38 @@ SantaVerse uses a Next.js application integrated with AWS Amplify Gen 3 for its 
 
 The application separates the user interface from server-side application logic and backend data operations.
 
-### High-level architecture
+### High-Level Architecture
 
 ```text
-             USERS
-               |
-               v
-       Next.js Application
-        React + TypeScript
-               |
-               v
-       Server-side Logic
-               |
-               v
-        AWS Amplify Gen 3
-          /          \
-         v            v
- Authentication    PostgreSQL
-                       |
-                       v
-              Application Data
+                 USERS
+                   |
+                   v
+          Next.js Application
+           React + TypeScript
+                   |
+                   v
+          Server-side Logic
+                   |
+                   v
+           AWS Amplify Gen 3
+             /          \
+            v            v
+     Authentication   PostgreSQL
+                          |
+                          v
+                   Application Data
 ```
 
-### Database
+### Database Design
 
 The PostgreSQL database is structured around the core entities required for a Secret Santa exchange:
 
-- **exchanges** – stores exchange information and configuration.
-- **participants** – stores participant and exchange membership information.
-- **wishlists** – stores participants' gift preferences and wishlist information.
-- **assignments** – stores Secret Santa giver-to-recipient mappings.
+- **exchanges** – Stores exchange information and configuration.
+- **participants** – Stores participant and exchange membership information.
+- **wishlists** – Stores participants' gift preferences and wishlist information.
+- **assignments** – Stores Secret Santa giver-to-recipient mappings.
 
-Foreign keys, constraints, and Row Level Security policies are used to support data integrity and access control.
+Foreign keys, database constraints, and Row Level Security policies support data integrity and access control.
 
 ### Authentication and Access Control
 
@@ -117,7 +123,7 @@ Authentication and authorisation are important parts of the application.
 
 SantaVerse distinguishes between organisers and participants and applies access restrictions to exchange-related operations.
 
-Recipient assignments are intended to remain private until the exchange is revealed. A participant should only be able to retrieve their own assigned recipient after the reveal has been activated.
+Recipient assignments are designed to remain private until the exchange is revealed. The recipient retrieval workflow is scoped to the authenticated participant and requires the exchange to have been revealed.
 
 ---
 
@@ -127,7 +133,7 @@ Recipient assignments are intended to remain private until the exchange is revea
 2. **Invite Participants** – An exchange code is generated and shared with the intended participants.
 3. **Join the Exchange** – Participants use the exchange code to join.
 4. **Create Wishlists** – Participants add gift ideas, interests, preferences, and things they would like to avoid.
-5. **Manage Participants** – The organiser reviews the exchange participants.
+5. **Manage Participants** – The organiser reviews the participants in the exchange.
 6. **Generate the Draw** – Secret Santa assignments are generated for the participants.
 7. **Reveal the Recipient** – Participants discover their assigned recipient through the interactive reveal experience.
 8. **Explore the Wishlist** – Participants can view their assigned recipient's wishlist to help choose a suitable gift.
@@ -157,7 +163,8 @@ SantaVerse/
 │   │   ├── globals.css
 │   │   └── layout.tsx
 │   │
-│   └── ...
+│   └── lib/
+│       └── server/
 │
 ├── .github/
 │   └── workflows/
@@ -205,7 +212,7 @@ npm install
 
 SantaVerse uses AWS Amplify Gen 3.
 
-Configure the required Amplify environment and authentication settings using the project's backend configuration and authorised AWS access.
+Configure the required Amplify environment, authentication settings, and AWS access using the project's backend configuration.
 
 Cloud-backed features require the appropriate backend environment to be available.
 
@@ -221,7 +228,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## 🧪 Testing and Build
 
-The following commands can be used to check the application:
+The following commands can be used to check the application.
 
 ### Run ESLint
 
@@ -237,7 +244,17 @@ npm run build
 
 The project has successfully passed its lint and production build checks during development.
 
-Core end-to-end lifecycle testing has also covered authentication, exchange creation, joining, wishlist persistence, participant management, draw generation, pre-reveal privacy, and recipient reveal.
+Core end-to-end lifecycle testing has covered:
+
+- Authentication and navigation.
+- Exchange creation and invitation joining.
+- Organiser and participant authorisation.
+- Wishlist creation, editing, and persistence.
+- Participant management.
+- Three-participant draw generation.
+- Pre-reveal recipient privacy.
+- Secret Santa reveal and recipient assignments.
+- Recipient wishlist access.
 
 ---
 
@@ -247,13 +264,15 @@ SantaVerse uses AWS Amplify Gen 3 for its cloud backend and deployment workflow.
 
 The project has been configured with Preview and Production environments.
 
-The Preview environment has been deployed using the AWS CLI:
+The Preview environment has been deployed using the AWS CLI.
+
+### Preview Deployment Command
 
 ```bash
 aws amplifygen3 deploy --app santaverse --env preview --logs --region ap-south-1
 ```
 
-The deployment process supports the integration of the application with its configured cloud backend.
+The Preview environment provides access to the deployed application and its configured cloud backend.
 
 ---
 
@@ -286,7 +305,7 @@ The following additional scenarios remain subject to final verification:
 - Restriction of draw regeneration after the reveal.
 - Final recipient privacy verification.
 
-These checks are being tracked separately from the successfully verified core lifecycle.
+These checks are tracked separately from the successfully verified core lifecycle.
 
 ---
 
@@ -294,7 +313,15 @@ These checks are being tracked separately from the successfully verified core li
 
 SantaVerse was developed collaboratively by a three-member team as part of **AWS Winter Hacks**.
 
-The project involved frontend development, cloud backend integration, database design, authentication, application workflows, and end-to-end quality assurance.
+The project involved:
+
+- Frontend development.
+- Cloud backend integration.
+- Database design.
+- Authentication and authorisation.
+- Application workflow implementation.
+- End-to-end quality assurance.
+- Cloud deployment using AWS Amplify Gen 3.
 
 ---
 
