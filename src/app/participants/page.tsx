@@ -1,9 +1,15 @@
+
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import Link from "next/link";
+import CopyInvitationCode from "@/components/copy-invitation-code";
 import {
   getExchange,
   getParticipants,
+  getExchangeInvitationCode,
+  getMyExchanges,
 } from "@/app/actions/exchanges";
+import { getCurrentUser, UnauthorizedError } from "@/lib/server/auth";
 
 interface ParticipantsPageProps {
   searchParams: Promise<{
@@ -31,7 +37,10 @@ async function ParticipantsContent({
     return (
       <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
         <div className="mx-auto max-w-6xl">
-          <Link href="/dashboard" className="text-sm font-medium text-[#8b2638] hover:underline">
+          <Link
+            href="/dashboard"
+            className="text-sm font-medium text-[#8b2638] hover:underline"
+          >
             ← Back to Dashboard
           </Link>
           <p className="mt-8 text-red-700">
@@ -42,16 +51,62 @@ async function ParticipantsContent({
     );
   }
 
-  const [exchangeResult, participantsResult] = await Promise.all([
+  // Step 1: Verify authentication.
+  try {
+    await getCurrentUser();
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      redirect("/login");
+    }
+
+    throw error;
+  }
+
+  // Step 2: Verify the user's role in this exchange.
+  const myExchangesResult = await getMyExchanges({});
+
+  if (!myExchangesResult.success) {
+    if (myExchangesResult.error.code === "UNAUTHORIZED") {
+      redirect("/login");
+    }
+
+    throw new Error("Unable to verify exchange permissions.");
+  }
+
+  const userExchange = myExchangesResult.data.exchanges.find(
+    (exchange) => exchange.id === exchangeId
+  );
+
+  if (!userExchange) {
+    redirect("/dashboard");
+  }
+
+  if (
+    userExchange.role !== "organizer" &&
+    userExchange.role !== "both"
+  ) {
+    redirect("/dashboard");
+  }
+
+  // Step 3: Fetch exchange information after authorization.
+  const [
+    exchangeResult,
+    participantsResult,
+    invitationCodeResult,
+  ] = await Promise.all([
     getExchange({ exchangeId }),
     getParticipants({ exchangeId }),
+    getExchangeInvitationCode({ exchangeId }),
   ]);
 
   if (!exchangeResult.success) {
     return (
       <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
         <div className="mx-auto max-w-6xl">
-          <Link href="/dashboard" className="text-sm font-medium text-[#8b2638] hover:underline">
+          <Link
+            href="/dashboard"
+            className="text-sm font-medium text-[#8b2638] hover:underline"
+          >
             ← Back to Dashboard
           </Link>
           <p className="mt-8 text-red-700">
@@ -66,7 +121,10 @@ async function ParticipantsContent({
     return (
       <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
         <div className="mx-auto max-w-6xl">
-          <Link href="/dashboard" className="text-sm font-medium text-[#8b2638] hover:underline">
+          <Link
+            href="/dashboard"
+            className="text-sm font-medium text-[#8b2638] hover:underline"
+          >
             ← Back to Dashboard
           </Link>
           <p className="mt-8 text-red-700">
@@ -91,7 +149,6 @@ async function ParticipantsContent({
   return (
     <main className="min-h-screen bg-[#fff8f0] px-6 py-10 text-[#3b1720]">
       <div className="mx-auto max-w-6xl">
-
         <Link
           href="/dashboard"
           className="text-sm font-medium text-[#8b2638] hover:underline"
@@ -124,7 +181,8 @@ async function ParticipantsContent({
           </h2>
 
           <p className="text-sm text-[#f5dfe1]">
-            Gift Budget: {new Intl.NumberFormat("en-IN", {
+            Gift Budget:{" "}
+            {new Intl.NumberFormat("en-IN", {
               style: "currency",
               currency: exchange.currency || "INR",
               maximumFractionDigits: 0,
@@ -132,44 +190,74 @@ async function ParticipantsContent({
             {" · "}
             Exchange Date: {formatDate(exchange.exchangeDate)}
           </p>
+
+          {/* Organizer-only Invitation Code */}
+          {invitationCodeResult.success ? (
+            <div className="mt-6 border-t border-white/20 pt-5">
+              <p className="mb-1 text-sm font-semibold text-[#f5dfe1]">
+                Your Exchange Invitation Code
+              </p>
+
+              <p className="text-sm text-[#f5dfe1]">
+                Share this code with people you want to invite.
+              </p>
+
+              <CopyInvitationCode
+                invitationCode={
+                  invitationCodeResult.data.invitationCode
+                }
+              />
+            </div>
+          ) : (
+            <div className="mt-6 border-t border-white/20 pt-5">
+              <p className="text-sm text-[#f5dfe1]">
+                We couldn&apos;t retrieve the invitation code. Please try again.
+              </p>
+            </div>
+          )}
         </section>
 
         {/* Statistics */}
         <section className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
           <div className="rounded-2xl border border-[#eadbd5] bg-white p-5">
-            <p className="text-sm text-[#76545a]">Joined Participants</p>
+            <p className="text-sm text-[#76545a]">
+              Joined Participants
+            </p>
             <h3 className="mt-2 text-3xl font-bold">
               {participantCount}
             </h3>
           </div>
 
           <div className="rounded-2xl border border-[#eadbd5] bg-white p-5">
-            <p className="text-sm text-[#76545a]">Maximum Capacity</p>
+            <p className="text-sm text-[#76545a]">
+              Maximum Capacity
+            </p>
             <h3 className="mt-2 text-3xl font-bold text-green-700">
               {exchange.maxParticipants}
             </h3>
           </div>
 
           <div className="rounded-2xl border border-[#eadbd5] bg-white p-5">
-            <p className="text-sm text-[#76545a]">Available Spots</p>
+            <p className="text-sm text-[#76545a]">
+              Available Spots
+            </p>
             <h3 className="mt-2 text-3xl font-bold text-orange-600">
               {Math.max(0, exchange.maxParticipants - participantCount)}
             </h3>
           </div>
 
           <div className="rounded-2xl border border-[#eadbd5] bg-white p-5">
-            <p className="text-sm text-[#76545a]">Wishlists Completed</p>
+            <p className="text-sm text-[#76545a]">
+              Wishlists Completed
+            </p>
             <h3 className="mt-2 text-3xl font-bold text-[#8b2638]">
               {wishlistCompleted}/{participants.length}
             </h3>
           </div>
-
         </section>
 
         {/* Participants List */}
         <section className="mb-8 rounded-3xl border border-[#eadbd5] bg-white p-6 shadow-sm">
-
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-2xl font-bold">
               Participants
@@ -181,13 +269,11 @@ async function ParticipantsContent({
           </div>
 
           <div className="space-y-4">
-
             {participants.map((person) => (
               <div
                 key={person.id}
                 className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#eadbd5] p-4"
               >
-
                 <div className="flex items-center gap-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#fff0e8] text-xl">
                     👤
@@ -204,7 +290,6 @@ async function ParticipantsContent({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-
                   <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
                     Joined
                   </span>
@@ -220,9 +305,7 @@ async function ParticipantsContent({
                       ? "✓ Wishlist complete"
                       : "Wishlist pending"}
                   </span>
-
                 </div>
-
               </div>
             ))}
 
@@ -231,13 +314,11 @@ async function ParticipantsContent({
                 No participants have joined this exchange yet.
               </p>
             )}
-
           </div>
         </section>
 
         {/* Matching */}
         <section className="rounded-3xl border border-[#eadbd5] bg-white p-8 text-center shadow-sm">
-
           <div className="mb-4 text-5xl">🎁</div>
 
           <h2 className="mb-3 text-2xl font-bold">
@@ -256,13 +337,12 @@ async function ParticipantsContent({
                 ? "Waiting for all participants to complete their wishlists."
                 : "All participants are ready for the draw."}
           </p>
-
         </section>
-
       </div>
     </main>
   );
 }
+
 export default function ParticipantsPage({
   searchParams,
 }: ParticipantsPageProps) {

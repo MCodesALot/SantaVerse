@@ -61,6 +61,7 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
   const [thingsToAvoid, setThingsToAvoid] = useState("");
 
   const [error, setError] = useState("");
+  const [accessDenied, setAccessDenied] = useState(false);
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -75,6 +76,7 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
 
     async function loadWishlistData() {
       if (!exchangeId) {
+        setAccessDenied(true);
         setError(
           "No exchange selected. Please open your wishlist from a Secret Santa exchange."
         );
@@ -84,22 +86,43 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
 
       setInitialLoading(true);
       setError("");
+      setAccessDenied(false);
+      setExchange(null);
 
       try {
-        const [exchangeResponse, wishlistResponse] = await Promise.all([
-          getExchange({ exchangeId }),
-          getMyWishlist({ exchangeId }),
-        ]);
+        const exchangeResponse = await getExchange({ exchangeId });
 
         if (!active) return;
 
         if (!exchangeResponse.success) {
-          setError(exchangeResponse.error.message);
-          return;
-        }
+          if (exchangeResponse.error.code === "EXCHANGE_NOT_FOUND") {
+            setAccessDenied(true);
+            setError("Exchange not found or you do not have access.");
+          } else if (exchangeResponse.error.code === "UNAUTHORIZED") {
+            setAccessDenied(true);
+            setError("Please log in to access your wishlist.");
+          } else {
+            setError(exchangeResponse.error.message);
+          }
+
+  return;
+}
+
+        const wishlistResponse = await getMyWishlist({ exchangeId });
+
+        if (!active) return;
 
         if (!wishlistResponse.success) {
-          setError(wishlistResponse.error.message);
+          if (
+            wishlistResponse.error.code === "UNAUTHORIZED" ||
+            wishlistResponse.error.code === "EXCHANGE_NOT_FOUND" ||
+            wishlistResponse.error.code === "FORBIDDEN"
+          ) {
+            setAccessDenied(true);
+            setError("Exchange not found or you do not have access.");
+          } else {
+            setError(wishlistResponse.error.message);
+          }
           return;
         }
 
@@ -141,6 +164,9 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (accessDenied) return;
+
     clearMessages();
 
     if (!exchangeId) {
@@ -148,7 +174,6 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
       return;
     }
 
-    // Prevent saving if the draw has already been generated.
     if (isWishlistLocked) {
       setError(
         "The Secret Santa draw has been generated. Your wishlist can no longer be edited."
@@ -173,6 +198,16 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
       const response = await saveWishlist(input);
 
       if (!response.success) {
+        if (
+          response.error.code === "UNAUTHORIZED" ||
+          response.error.code === "EXCHANGE_NOT_FOUND" ||
+          response.error.code === "FORBIDDEN"
+        ) {
+          setAccessDenied(true);
+          setError("Exchange not found or you do not have access.");
+          return;
+        }
+
         setError(response.error.message);
         return;
       }
@@ -236,7 +271,6 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
           </span>
         </div>
 
-        {/* Organizer-defined gift budget */}
         <section className="festive-card fade-up mt-8 p-6 sm:p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
@@ -288,19 +322,33 @@ function WishlistForm({ exchangeId }: { exchangeId: string }) {
               Loading your wishlist...
             </p>
           </div>
+        ) : accessDenied ? (
+          <div
+            role="alert"
+            className="mt-8 rounded-xl border border-red-200 bg-red-50 p-5 text-sm leading-relaxed text-red-700"
+          >
+            <p className="font-semibold">
+              Access denied
+            </p>
+            <p className="mt-2">{error}</p>
+            <Link
+              href="/dashboard"
+              className="mt-4 inline-block font-semibold underline"
+            >
+              Return to Dashboard →
+            </Link>
+          </div>
         ) : (
           <>
-            {!exchangeId && (
+            {error && (
               <div
-                role="status"
-                className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900"
+                role="alert"
+                className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-relaxed text-red-700"
               >
-                No exchange selected. Open this page from your Secret
-                Santa exchange to save your wishlist.
+                {error}
               </div>
             )}
 
-            {/* Draw-generated lock notice */}
             {isWishlistLocked && (
               <div
                 role="status"
