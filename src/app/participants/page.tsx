@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import CopyInvitationCode from "@/components/copy-invitation-code";
 import GenerateDrawButton from "@/components/generate-draw-button";
+import RevealDrawButton from "@/components/reveal-draw-button";
 import {
   getExchange,
   getParticipants,
@@ -156,6 +157,9 @@ async function ParticipantsContent({
     !exchange.revealedAt;
 
   const isRegeneration =
+    exchange.status === "drawn" && !exchange.revealedAt;
+
+  const canRevealDraw =
     exchange.status === "drawn" && !exchange.revealedAt;
 
   return (
@@ -334,7 +338,7 @@ async function ParticipantsContent({
           </div>
         </section>
 
-        {/* Matching / Draw Generation */}
+        {/* Matching / Draw Generation and Reveal */}
         <section className="rounded-3xl border border-[#eadbd5] bg-white p-8 text-center shadow-sm">
           <div className="mb-4 text-5xl">🎁</div>
 
@@ -364,6 +368,11 @@ async function ParticipantsContent({
               exchangeId={exchange.id}
               isRegeneration={isRegeneration}
             />
+          )}
+
+          {/* Reveal Draw - organizer only, after generation and before reveal */}
+          {canRevealDraw && (
+            <RevealDrawButton exchangeId={exchange.id} />
           )}
 
           {exchange.revealedAt && (
