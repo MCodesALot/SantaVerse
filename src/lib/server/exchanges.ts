@@ -911,45 +911,33 @@ export async function saveWishlist(
     client = await pool.connect();
 
     await client.query("BEGIN");
-    // 2. Lock the exchange and check whether the draw has started.
-const exchangeResult = await client.query<{
-  status: "open" | "closed" | "drawn";
-  revealed_at: Date | string | null;
-}>(
-  `SELECT status, revealed_at
-   FROM public.exchanges
-   WHERE id = $1
-   FOR UPDATE`,
-  [input.exchangeId]
-);
+    // 2. Lock the exchange before checking wishlist editing restrictions.
+    const exchangeResult = await client.query<{
+      status: "open" | "closed" | "drawn";
+      revealed_at: Date | string | null;
+    }>(
+      `SELECT status, revealed_at
+       FROM public.exchanges
+       WHERE id = $1
+       FOR UPDATE`,
+      [input.exchangeId]
+    );
 
-const exchange = exchangeResult.rows[0];
+    const exchange = exchangeResult.rows[0];
 
-if (!exchange) {
-  await client.query("ROLLBACK");
+    if (!exchange) {
+      await client.query("ROLLBACK");
 
-  return {
-    success: false,
-    error: {
-      code: "EXCHANGE_NOT_FOUND",
-      message: "Exchange not found.",
-    },
-  };
-}
+      return {
+        success: false,
+        error: {
+          code: "EXCHANGE_NOT_FOUND",
+          message: "Exchange not found.",
+        },
+      };
+    }
 
-if (exchange.status === "drawn" || exchange.revealed_at !== null) {
-  await client.query("ROLLBACK");
-
-  return {
-    success: false,
-    error: {
-      code: "WISHLIST_LOCKED",
-      message: "Wishlists cannot be changed after the draw has been generated.",
-    },
-  };
-}
-
-    // 2. Verify that the authenticated user belongs to this exchange.
+    // 3. Verify that the authenticated user belongs to this exchange.
     const participantResult = await client.query<{ id: string }>(
       `SELECT id
        FROM public.participants
@@ -973,7 +961,48 @@ if (exchange.status === "drawn" || exchange.revealed_at !== null) {
       };
     }
 
-    // 3. Insert or update the participant's wishlist.
+    // 4. Enforce draw and registration locking.
+    if (exchange.status === "drawn" || exchange.revealed_at !== null) {
+      await client.query("ROLLBACK");
+
+      return {
+        success: false,
+        error: {
+          code: "WISHLIST_LOCKED",
+          message: "Wishlists cannot be changed after the draw has been generated.",
+        },
+      };
+    }
+
+    // Check the deadline after acquiring the exchange lock, using database time.
+    const deadlineResult = await client.query<{
+      registration_deadline_passed: boolean;
+    }>(
+      `SELECT (
+         registration_deadline IS NOT NULL
+         AND registration_deadline <= clock_timestamp()
+       ) AS registration_deadline_passed
+       FROM public.exchanges
+       WHERE id = $1`,
+      [input.exchangeId]
+    );
+
+    const registrationDeadlinePassed =
+      deadlineResult.rows[0]?.registration_deadline_passed ?? false;
+
+    if (exchange.status === "closed" || registrationDeadlinePassed) {
+      await client.query("ROLLBACK");
+
+      return {
+        success: false,
+        error: {
+          code: "REGISTRATION_CLOSED",
+          message: "Wishlist editing is closed because registration has ended.",
+        },
+      };
+    }
+
+    // 5. Insert or update the participant's wishlist.
     const wishlistResult = await client.query<WishlistRow>(
       `INSERT INTO public.wishlists (
          exchange_id,
@@ -1219,20 +1248,13 @@ export async function getParticipants(
     const user = await getCurrentUser();
     const pool = await getDbPool();
 
-    // Verify organizer or participant membership.
+    // Only the exchange organizer may view the full participant roster.
+    // An organizer who is also a participant retains access through organizer_id.
     const accessResult = await pool.query(
       `SELECT 1
-       FROM public.exchanges e
-       WHERE e.id = $1
-         AND (
-           e.organizer_id = $2
-           OR EXISTS (
-             SELECT 1
-             FROM public.participants p
-             WHERE p.exchange_id = e.id
-               AND p.user_id = $2
-           )
-         )`,
+       FROM public.exchanges
+       WHERE id = $1
+         AND organizer_id = $2`,
       [exchangeId, user.id]
     );
 
@@ -1240,8 +1262,8 @@ export async function getParticipants(
       return {
         success: false,
         error: {
-          code: "EXCHANGE_NOT_FOUND",
-          message: "Exchange not found or you do not have access.",
+          code: "FORBIDDEN",
+          message: "Only the exchange organizer can view participants.",
         },
       };
     }
