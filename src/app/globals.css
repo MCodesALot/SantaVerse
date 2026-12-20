@@ -1,3 +1,4 @@
+
 @import "tailwindcss";
 
 /* GLOBAL THEME */
@@ -116,19 +117,27 @@ select {
 
 /* SANTA HAT */
 .santa-hat {
+  position: relative;
   width: 160px;
   height: 145px;
-  position: relative;
-  transform-origin: bottom center;
+  flex-shrink: 0;
+  transform-origin: 50% 90%;
+  isolation: isolate;
 }
 
 .santa-hat-cone {
   position: absolute;
+  z-index: 1;
   width: 125px;
   height: 125px;
   left: 19px;
   top: 0;
-  background: linear-gradient(135deg, #d92336, #a80f26);
+  background: linear-gradient(
+    135deg,
+    #ed394b 0%,
+    #d92336 45%,
+    #a80f26 100%
+  );
   clip-path: polygon(
     4% 100%,
     20% 47%,
@@ -137,33 +146,49 @@ select {
     100% 100%
   );
   border-radius: 50% 50% 10% 10%;
+  filter: drop-shadow(0 5px 5px #401c2730);
 }
 
 .santa-hat-brim {
   position: absolute;
+  z-index: 2;
   bottom: 8px;
   left: 0;
   width: 160px;
   height: 31px;
-  background: linear-gradient(#ffffff, #e9e4df);
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f5f1eb 65%,
+    #e9e4df 100%
+  );
+  border: 1px solid #e8e0d8;
   border-radius: 50%;
   box-shadow: 0 5px 8px #00000020;
 }
 
 .santa-hat-pom {
   position: absolute;
+  z-index: 3;
   top: -2px;
   right: 24px;
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 3px 8px #00000020;
+  background: radial-gradient(
+    circle at 35% 30%,
+    #ffffff,
+    #f5f0e9 75%
+  );
+  box-shadow:
+    0 3px 8px #00000020,
+    inset -2px -3px 5px #d9d1c8;
 }
 
 /* SANTA HAT SHAKE */
 @keyframes santaShake {
-  0%, 100% {
+  0%,
+  100% {
     transform: rotate(0deg) translateX(0);
   }
 
@@ -196,7 +221,7 @@ select {
   animation: santaShake 0.45s ease-in-out 4;
 }
 
-/* HAT SETTLE */
+/* HAT SETTLE AFTER SHAKE */
 @keyframes hatSettle {
   0% {
     transform: rotate(12deg);
@@ -211,35 +236,55 @@ select {
   }
 }
 
-.hat-settle {
+.hat-settle,
+.hat-open {
   animation: hatSettle 0.6s ease-out;
 }
 
 /* FOLDED PAPER */
-.paper-sheet {
-  position: relative;
+.reveal-paper {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  top: calc(50% - 65px);
   width: 88px;
   height: 110px;
-  background: #fff0c9;
+  margin-left: -44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(
+    135deg,
+    #fff5d9,
+    #fff0c9
+  );
   border: 1px solid #d8bd8c;
-  border-radius: 3px;
+  border-radius: 4px;
   box-shadow: 0 8px 18px #00000025;
-  overflow: hidden;
+  font-size: 28px;
+  transform-origin: center center;
+  will-change: transform, opacity;
 }
 
-.paper-fold {
+/* FOLDED CORNER */
+.reveal-paper::after {
+  content: "";
   position: absolute;
   top: 0;
   right: 0;
   width: 24px;
   height: 24px;
   background: #e7d3a8;
-  clip-path: polygon(0 0, 100% 100%, 100% 0);
+  clip-path: polygon(
+    0 0,
+    100% 100%,
+    100% 0
+  );
   border-left: 1px solid #c7a879;
   border-bottom: 1px solid #c7a879;
 }
 
-/* PAPER FLOATS OUT */
+/* PAPER FLOATS OUT OF THE HAT */
 @keyframes paperFloat {
   0% {
     transform: translateY(65px) scale(0.3) rotate(-15deg);
@@ -257,7 +302,7 @@ select {
   }
 }
 
-.paper-float {
+.paper-drawing {
   animation: paperFloat 1.3s ease-out forwards;
 }
 
@@ -279,15 +324,20 @@ select {
   }
 }
 
-.paper-unfold {
+.paper-unfolding {
   animation: paperUnfold 2.2s ease-in-out forwards;
 }
 
-.paper-open {
-  transform: translateY(-38px);
+/* FINAL PAPER POSITION */
+.paper-revealed {
+  transform: translateY(-38px) rotate(0deg) scale(1);
+  opacity: 1;
 }
 
+/* PAPER CONTENT */
 .paper-message {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -314,7 +364,8 @@ select {
 
 /* SPARKLES */
 @keyframes sparkle {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.3;
     transform: scale(0.7);
   }

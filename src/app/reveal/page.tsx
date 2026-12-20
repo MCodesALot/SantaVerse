@@ -192,6 +192,7 @@ function RevealExperience({ exchangeId }: { exchangeId: string }) {
             aria-hidden="true"
             className="relative mx-auto mb-5 flex h-64 items-center justify-center"
           >
+            {/* Corrected Santa hat */}
             <div
               className={`santa-hat relative z-10 ${
                 stage === "shaking" ? "santa-shake" : ""
@@ -203,8 +204,9 @@ function RevealExperience({ exchangeId }: { exchangeId: string }) {
                   : ""
               }`}
             >
-              <div className="hat-top" />
-              <div className="hat-brim" />
+              <div className="santa-hat-cone" />
+              <div className="santa-hat-brim" />
+              <div className="santa-hat-pom" />
             </div>
 
             {(stage === "drawing" ||
